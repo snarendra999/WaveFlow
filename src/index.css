@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+:root {
+  --weave-indigo-deep: #1A1B4B;
+  --weave-indigo-mid: #27296D;
+  --weave-turmeric: #F59E0B;
+  --weave-turmeric-dark: #D97706;
+  --weave-cyan: #06B6D4;
+  --weave-purple: #7C3AED;
+
+  --weave-bg: #F8FAFC;
+  --weave-surface: #FFFFFF;
+  --weave-surface-muted: #F1F5F9;
+  --weave-text: #0F172A;
+  --weave-text-muted: #475569;
+  --weave-border: #CBD5E1;
+}
+
+html.dark {
+  --weave-bg: #0B0D24;
+  --weave-surface: #14173D;
+  --weave-surface-muted: #1E2252;
+  --weave-text: #F8FAFC;
+  --weave-text-muted: #CBD5E1;
+  --weave-border: #334155;
+}
+
+body {
+  margin: 0;
+  background-color: var(--weave-bg);
+  color: var(--weave-text);
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.5;
+}
+
+/* Minimum accessible 48px touch target helper */
+.touch-target {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+/* Opening weave animation */
+@keyframes weftSlide {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0%);
+    opacity: 1;
+  }
+}
+
+@keyframes warpFade {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.animate-weft {
+  animation: weftSlide 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-warp {
+  animation: warpFade 0.8s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-weft,
+  .animate-warp {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

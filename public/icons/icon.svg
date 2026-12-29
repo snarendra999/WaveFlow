@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#1A1B4B"/>
+  <!-- Warp vertical threads -->
+  <rect x="136" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
+  <rect x="208" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
+  <rect x="280" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
+  <rect x="352" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
+  <!-- Turmeric-gold weft threads -->
+  <rect x="88" y="148" width="336" height="32" rx="16" fill="#F59E0B"/>
+  <rect x="88" y="240" width="336" height="32" rx="16" fill="#06B6D4"/>
+  <rect x="88" y="332" width="336" height="32" rx="16" fill="#F59E0B"/>
+</svg>

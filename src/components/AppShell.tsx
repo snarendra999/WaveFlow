@@ -1,0 +1,399 @@
+import React, { useState } from 'react';
+import {
+  Activity,
+  BarChart3,
+  BookOpen,
+  Building2,
+  Check,
+  CloudOff,
+  Copy,
+  Download,
+  Grid,
+  Home,
+  IndianRupee,
+  Landmark,
+  Languages,
+  LogOut,
+  Menu,
+  Moon,
+  Receipt,
+  RefreshCw,
+  ShoppingBag,
+  Sparkles,
+  Sun,
+  UserCheck,
+  Users,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { useI18n } from '../i18n';
+import { useAuth, type EnteredBy } from '../context/AuthContext';
+import { useWeaveStore } from '../store/WeaveStore';
+import { downloadFullCSV } from '../lib/csvExport';
+import { formatActor } from '../lib/format';
+import { themeTokens } from '../theme/tokens';
+
+export type NavTab =
+  | 'home'
+  | 'owed'
+  | 'daily'
+  | 'spend'
+  | 'wages'
+  | 'toBuy'
+  | 'dashboards'
+  | 'loans'
+  | 'profit'
+  | 'weavers'
+  | 'looms'
+  | 'activity';
+
+interface AppShellProps {
+  activeTab: NavTab;
+  onSelectTab: (tab: NavTab) => void;
+  children: React.ReactNode;
+}
+
+export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
+  const { t, toggleLang } = useI18n();
+  const { enteredBy, member, memberUsername, setEnteredBy, rotateInviteCode, theme, toggleTheme, signOut } =
+    useAuth();
+  const { db, isOnline, isSyncing, pendingSyncCount, syncNow } = useWeaveStore();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [csvNotice, setCsvNotice] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [rotatingInvite, setRotatingInvite] = useState(false);
+
+  const actorLabel = formatActor(enteredBy, memberUsername, t.roles);
+
+  const handleCopyInvite = async () => {
+    if (!member?.invite_code) return;
+    try {
+      await navigator.clipboard.writeText(member.invite_code);
+      setCopiedInvite(true);
+      globalThis.setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
+
+  const handleRotateInvite = async () => {
+    setRotatingInvite(true);
+    await rotateInviteCode();
+    setRotatingInvite(false);
+  };
+
+  const handleExportCsv = () => {
+    downloadFullCSV(db);
+    setCsvNotice(t.app.csvDownloaded);
+    globalThis.setTimeout(() => setCsvNotice(null), 2500);
+  };
+
+  const primaryTabs: { id: NavTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'home', label: t.nav.home, icon: <Home className="h-5 w-5" /> },
+    { id: 'owed', label: t.nav.owed, icon: <IndianRupee className="h-5 w-5" /> },
+    { id: 'daily', label: t.nav.daily, icon: <BookOpen className="h-5 w-5" /> },
+    { id: 'spend', label: t.nav.spend, icon: <Receipt className="h-5 w-5" /> },
+  ];
+
+  const moreTabs: { id: NavTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'dashboards', label: t.nav.dashboards, icon: <Sparkles className="h-5 w-5" /> },
+    { id: 'loans', label: t.nav.loans, icon: <Landmark className="h-5 w-5" /> },
+    { id: 'weavers', label: t.nav.weavers, icon: <UserCheck className="h-5 w-5" /> },
+    { id: 'wages', label: t.nav.wages, icon: <Users className="h-5 w-5" /> },
+    { id: 'toBuy', label: t.nav.toBuy, icon: <ShoppingBag className="h-5 w-5" /> },
+    { id: 'profit', label: t.nav.profit, icon: <BarChart3 className="h-5 w-5" /> },
+    { id: 'looms', label: t.nav.looms, icon: <Grid className="h-5 w-5" /> },
+    { id: 'activity', label: t.nav.activity, icon: <Activity className="h-5 w-5" /> },
+  ];
+
+  const isMoreTabActive = moreTabs.some((m) => m.id === activeTab);
+
+  const handleRoleToggle = () => {
+    const next: EnteredBy = enteredBy === 'Owner' ? 'Helper' : 'Owner';
+    setEnteredBy(next);
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[var(--weave-bg)] text-[var(--weave-text)]">
+      {/* Top Header */}
+      <header
+        className="sticky top-0 z-30 border-b border-indigo-900/40 text-white shadow-sm"
+        style={{ backgroundColor: themeTokens.colors.indigoDeep }}
+      >
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-sm font-extrabold text-indigo-950 sm:h-9 sm:w-9 sm:text-base">
+              W
+            </span>
+            <span className="truncate text-base font-bold tracking-tight sm:text-lg">
+              {t.app.name}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {/* Member identity badge (tap-to-switch only in Demo Mode) */}
+            {member ? (
+              <span
+                data-testid="header-actor-badge"
+                className="inline-flex min-h-[36px] max-w-[96px] items-center truncate rounded-xl border border-white/25 bg-white/10 px-2 py-1 text-[11px] font-semibold text-white sm:max-w-[150px] sm:px-2.5 sm:text-xs"
+                title={actorLabel}
+              >
+                {actorLabel}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleRoleToggle}
+                aria-label={t.roles.whoIsEntering}
+                className="touch-target rounded-xl border border-white/25 bg-white/10 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:px-3 sm:text-sm"
+              >
+                {enteredBy === 'Owner' ? t.roles.owner : t.roles.helper}
+              </button>
+            )}
+
+            {/* EN / TE toggle */}
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label={t.common.languageLabel}
+              className="touch-target inline-flex items-center gap-1 rounded-xl border border-white/25 bg-white/10 px-2 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-white/20 sm:px-3 sm:text-sm"
+            >
+              <Languages className="hidden h-4 w-4 sm:inline" aria-hidden="true" />
+              <span>{t.common.language}</span>
+            </button>
+
+            {/* Theme toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? t.app.lightMode : t.app.darkMode}
+              className="touch-target inline-flex min-w-[40px] items-center justify-center rounded-xl border border-white/25 bg-white/10 px-2 py-1.5 text-white transition hover:bg-white/20 sm:min-w-[48px] sm:px-2.5"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            {/* Sign out */}
+            <button
+              type="button"
+              onClick={signOut}
+              aria-label={t.auth.signOut}
+              className="touch-target inline-flex min-w-[40px] items-center justify-center rounded-xl border border-white/25 bg-white/10 px-2 py-1.5 text-white transition hover:bg-white/20 sm:min-w-[48px] sm:px-2.5"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {!isOnline && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950"
+          >
+            <WifiOff className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {t.app.offline}
+              {pendingSyncCount > 0 ? ` (${pendingSyncCount} ${t.app.syncPending})` : ''}
+            </span>
+          </div>
+        )}
+
+        {isOnline && pendingSyncCount > 0 && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-3 bg-indigo-800 px-3 py-1.5 text-xs font-semibold text-white"
+          >
+            <CloudOff className="h-4 w-4 text-amber-300" aria-hidden="true" />
+            <span>
+              {pendingSyncCount} {t.app.syncPending}
+            </span>
+            <button
+              type="button"
+              onClick={() => void syncNow()}
+              disabled={isSyncing}
+              className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-bold text-indigo-950 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{isSyncing ? t.app.syncing : t.app.syncNow}</span>
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-4">{children}</main>
+
+      {/* More Drawer / Sheet */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-40 flex items-end justify-center bg-black/50"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-label={t.nav.more}
+            className="w-full max-w-3xl rounded-t-2xl border-t border-[var(--weave-border)] bg-[var(--weave-surface)] p-4 pb-8 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold">{t.nav.more}</h2>
+                {member && (
+                  <p className="flex items-center gap-1 text-xs text-[var(--weave-text-muted)]">
+                    <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {member.org_name} • {actorLabel}
+                    </span>
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label={t.common.cancel}
+                className="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--weave-surface-muted)] px-3"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {member?.role === 'Owner' && member.invite_code && (
+              <div className="mb-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 dark:border-indigo-800 dark:bg-indigo-950/40">
+                <p className="text-xs font-bold text-indigo-900 dark:text-amber-300">
+                  {t.auth.orgInviteTitle}
+                </p>
+                <p className="text-[11px] text-[var(--weave-text-muted)]">
+                  {t.auth.orgInviteHint}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span
+                    data-testid="org-invite-code"
+                    className="rounded-lg bg-[var(--weave-surface)] px-3 py-1.5 text-lg font-extrabold tracking-widest text-indigo-950 dark:text-white"
+                  >
+                    {member.invite_code}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyInvite()}
+                    className="touch-target inline-flex items-center gap-1 rounded-lg bg-indigo-900 px-3 py-1.5 text-xs font-bold text-white dark:bg-amber-500 dark:text-slate-950"
+                  >
+                    {copiedInvite ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{copiedInvite ? t.auth.copiedCode : t.auth.copyCode}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rotatingInvite}
+                    onClick={() => void handleRotateInvite()}
+                    className="touch-target inline-flex items-center gap-1 rounded-lg border border-[var(--weave-border)] bg-[var(--weave-surface)] px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${rotatingInvite ? 'animate-spin' : ''}`} />
+                    <span>{t.auth.rotateCode}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {moreTabs.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectTab(item.id);
+                      setMoreOpen(false);
+                    }}
+                    className={`touch-target flex items-center gap-3 rounded-xl border p-3.5 text-left text-base font-semibold transition ${
+                      active
+                        ? 'border-indigo-700 bg-indigo-950 text-white dark:border-amber-400 dark:bg-amber-500 dark:text-slate-950'
+                        : 'border-[var(--weave-border)] bg-[var(--weave-surface-muted)] text-[var(--weave-text)]'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="touch-target flex items-center gap-3 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface-muted)] p-3.5 text-left text-base font-semibold text-[var(--weave-text)]"
+              >
+                <Download className="h-5 w-5 text-indigo-800 dark:text-amber-400" />
+                <span>{t.app.exportCsv}</span>
+              </button>
+            </div>
+
+            {csvNotice && (
+              <p className="mt-3 rounded-xl bg-green-50 px-3 py-2 text-center text-xs font-bold text-green-800 dark:bg-green-950/60 dark:text-green-200">
+                {csvNotice}
+              </p>
+            )}
+
+            <div className="mt-4 flex items-center justify-between border-t border-[var(--weave-border)] pt-3 text-xs text-[var(--weave-text-muted)]">
+              <span>
+                {isSyncing
+                  ? t.app.syncing
+                  : pendingSyncCount > 0
+                    ? `${pendingSyncCount} ${t.app.syncPending}`
+                    : t.app.synced}
+              </span>
+              {pendingSyncCount > 0 && isOnline && (
+                <button
+                  type="button"
+                  onClick={() => void syncNow()}
+                  className="touch-target inline-flex items-center gap-1 rounded-lg bg-indigo-900 px-3 py-1.5 text-xs font-bold text-white dark:bg-amber-500 dark:text-slate-950"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>{t.app.syncNow}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4-Item Bottom Bar + More */}
+      <nav
+        aria-label="Primary"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--weave-border)] bg-[var(--weave-surface)] shadow-lg"
+      >
+        <div className="mx-auto grid max-w-3xl grid-cols-5">
+          {primaryTabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onSelectTab(tab.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`touch-target flex flex-col items-center justify-center gap-1 py-2 text-xs font-semibold transition ${
+                  active
+                    ? 'text-indigo-800 dark:text-amber-400'
+                    : 'text-[var(--weave-text-muted)]'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-expanded={moreOpen}
+            className={`touch-target flex flex-col items-center justify-center gap-1 py-2 text-xs font-semibold transition ${
+              isMoreTabActive || moreOpen
+                ? 'text-indigo-800 dark:text-amber-400'
+                : 'text-[var(--weave-text-muted)]'
+            }`}
+          >
+            <Menu className="h-5 w-5" />
+            <span>{t.nav.more}</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  );
+}
