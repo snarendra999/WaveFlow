@@ -1,12 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="96" fill="#1A1B4B"/>
-  <!-- Warp vertical threads -->
-  <rect x="136" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
-  <rect x="208" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
-  <rect x="280" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
-  <rect x="352" y="88" width="24" height="336" rx="12" fill="#3B3E8F"/>
-  <!-- Turmeric-gold weft threads -->
-  <rect x="88" y="148" width="336" height="32" rx="16" fill="#F59E0B"/>
-  <rect x="88" y="240" width="336" height="32" rx="16" fill="#06B6D4"/>
-  <rect x="88" y="332" width="336" height="32" rx="16" fill="#F59E0B"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A2773"/>
+      <stop offset="48%" stop-color="#1E1A57"/>
+      <stop offset="100%" stop-color="#2E1E63"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3DF0DD"/>
+      <stop offset="100%" stop-color="#18C4BC"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#45C2FA"/>
+      <stop offset="100%" stop-color="#278BD8"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9275FF"/>
+      <stop offset="100%" stop-color="#6F50E4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(0.54) rotate(45)">
+    <rect x="-96" y="-290" width="64" height="580" rx="32" fill="url(#blue)" transform="rotate(-90 -64 0)"/>
+    <rect x="-32" y="-290" width="64" height="580" rx="32" fill="url(#violet)"/>
+    <rect x="96" y="-290" width="64" height="580" rx="32" fill="url(#violet)"/>
+    <rect x="-290" y="-160" width="580" height="64" rx="32" fill="url(#teal)"/>
+    <rect x="-290" y="-32" width="580" height="64" rx="32" fill="url(#blue)"/>
+    <rect x="-290" y="96" width="580" height="64" rx="32" fill="url(#teal)"/>
+  </g>
 </svg>
