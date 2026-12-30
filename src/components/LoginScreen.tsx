@@ -660,8 +660,22 @@ export function LoginScreen() {
         )}
       </main>
 
-      <footer className="text-center text-xs text-[var(--weave-text-muted)]">
-        {t.app.name} • {t.app.tagline}
+      <footer className="space-y-1.5 text-center text-xs text-[var(--weave-text-muted)]">
+        <p>
+          {t.app.name} • {t.app.tagline}
+        </p>
+        <p className="flex items-center justify-center gap-3">
+          <a href="/privacy" className="underline hover:text-indigo-700 dark:hover:text-amber-300">
+            Privacy Policy
+          </a>
+          <span>•</span>
+          <a
+            href="/delete-account"
+            className="underline hover:text-indigo-700 dark:hover:text-amber-300"
+          >
+            Delete Account
+          </a>
+        </p>
       </footer>
     </div>
   );

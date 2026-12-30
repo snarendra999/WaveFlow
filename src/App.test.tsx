@@ -206,4 +206,17 @@ describe('Milestone 1: App Shell, i18n, Opening Animation & Auth', () => {
     expect(screen.getByLabelText(/Rate \/ saree/i)).toHaveValue(360);
     expect(screen.getByLabelText(/Amount \(₹\)/i)).toHaveValue(3600);
   });
+
+  it('renders /privacy and /delete-account publicly without splash or login', () => {
+    window.history.replaceState(null, '', '/privacy');
+    const { unmount } = render(<App />);
+    expect(screen.getByRole('heading', { name: /Privacy Policy/i })).toBeInTheDocument();
+    expect(screen.getByText(/narendrasaka948@gmail\.com/i)).toBeInTheDocument();
+    unmount();
+
+    window.history.replaceState(null, '', '/delete-account');
+    render(<App />);
+    expect(screen.getByRole('heading', { name: /Account & Data Deletion/i })).toBeInTheDocument();
+    window.history.replaceState(null, '', '/');
+  });
 });

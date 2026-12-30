@@ -16,13 +16,13 @@ import {
   LogOut,
   Menu,
   Moon,
-  Receipt,
   RefreshCw,
   ShoppingBag,
   Sparkles,
   Sun,
   UserCheck,
   Users,
+  Wallet,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -103,7 +103,7 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
     { id: 'home', label: t.nav.home, icon: <Home className="h-5 w-5" /> },
     { id: 'owed', label: t.nav.owed, icon: <IndianRupee className="h-5 w-5" /> },
     { id: 'daily', label: t.nav.daily, icon: <BookOpen className="h-5 w-5" /> },
-    { id: 'spend', label: t.nav.spend, icon: <Receipt className="h-5 w-5" /> },
+    { id: 'spend', label: t.nav.spend, icon: <Wallet className="h-5 w-5" /> },
   ];
 
   const moreTabs: { id: NavTab; label: string; icon: React.ReactNode }[] = [

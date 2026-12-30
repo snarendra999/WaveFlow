@@ -92,6 +92,23 @@ export function buildGrandSamplePreview(unitId = 'unit-ap-01'): WeaveDatabase {
   const otherSpend = [2500, 3000, 2800, 3200, 2900, 2600];
 
   months.forEach((m, idx) => {
+    // Seed realistic historical counts prior to the current warp month so "Sarees with you" stays positive.
+    if (idx < 5) {
+      for (let i = 0; i < looms.length; i++) {
+        daily_counts.push({
+          id: `dc-hist-${idx}-${i}`,
+          unit_id: unitId,
+          loom_id: looms[i].id,
+          weaver_id: weavers[i % weavers.length].id,
+          count_date: `${m}-15`,
+          sarees_count: 14,
+          entered_by: 'Owner',
+          created_at: now,
+          updated_at: now,
+          deleted_at: null,
+        });
+      }
+    }
     const rate = idx >= 3 ? 1600 : 1550;
     owed_entries.push({
       id: `owed-g-${idx}`,

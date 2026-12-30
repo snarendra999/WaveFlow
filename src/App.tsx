@@ -16,6 +16,15 @@ import { DashboardsScreen } from './components/DashboardsScreen';
 import { ProfitScreen } from './components/ProfitScreen';
 import { LoomsScreen } from './components/LoomsScreen';
 import { ActivityLogScreen } from './components/ActivityLogScreen';
+import { LegalPages, type LegalPageKind } from './components/LegalPages';
+
+function getLegalPageKind(): LegalPageKind | null {
+  if (typeof window === 'undefined') return null;
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (path === '/privacy' || path === '/privacy-policy') return 'privacy';
+  if (path === '/delete-account' || path === '/account-deletion') return 'delete-account';
+  return null;
+}
 
 function WeaveRouter() {
   const { isAuthenticated, loading } = useAuth();
@@ -96,6 +105,14 @@ function WeaveRouter() {
 }
 
 export function App() {
+  const legalKind = getLegalPageKind();
+  if (legalKind) {
+    return (
+      <I18nProvider>
+        <LegalPages kind={legalKind} />
+      </I18nProvider>
+    );
+  }
   return (
     <I18nProvider>
       <AuthProvider>
