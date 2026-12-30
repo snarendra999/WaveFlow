@@ -12,7 +12,7 @@
 | **App Title (EN)** | `Weave: Power Loom Notebook` *(26 / 30 chars)* |
 | **App Title (TE)** | `వీవ్: మగ్గం ఖాతా పుస్తకం` *(24 / 30 chars)* |
 | **Category** | `Business` *(secondary: Productivity / Finance)* |
-| **Recommended Package ID** | `in.waveflow.weave` *(or whatever PWABuilder generates — keep identical for future updates!)* |
+| **Android Package ID** | `app.vercel.weave_app_three.twa` *(permanent — generated via PWABuilder)* |
 | **Content Rating** | Everyone / General (No ads, no social feed, no payments) |
 | **Support Email** | `narendrasaka948@gmail.com` |
 | **Website / App URL** | `https://weave-app-three.vercel.app` |

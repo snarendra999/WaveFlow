@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.weave_app_three.twa",
+      "sha256_cert_fingerprints": [
+        "C9:4A:B6:F8:C8:D5:99:42:D8:9D:EE:A4:FC:A4:72:F5:A8:54:3A:60:55:EF:C8:AD:37:1D:B5:D0:C3:03:94:04"
+      ]
+    }
+  }
+]
