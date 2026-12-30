@@ -82,11 +82,8 @@ export function ExpensesScreen() {
     if (category === 'wages' && nextLoomId) {
       const loom = activeLooms.find((l) => l.id === nextLoomId);
       if (loom?.default_weaver_id) {
-        setWeaverId(loom.default_weaver_id);
-        const w = allWeavers.find((x) => x.id === loom.default_weaver_id);
-        if (w && !ratePerSaree) {
-          setRatePerSaree(String(w.default_rate_per_saree));
-        }
+        // QA-007: always update weaver, rate, and auto-calculated amount when switching looms.
+        handleWeaverChange(loom.default_weaver_id);
       }
     }
   };

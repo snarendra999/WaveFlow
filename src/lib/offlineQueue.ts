@@ -19,6 +19,7 @@ export type QueueOperation = 'upsert' | 'insert' | 'delete';
 
 export interface OfflineQueueItem {
   id: string;
+  unit_id: string;
   table: QueueTable;
   operation: QueueOperation;
   record_id: string;
@@ -78,6 +79,7 @@ function makeQueueId(): string {
 }
 
 export async function enqueueOfflineOp(input: {
+  unit_id: string;
   table: QueueTable;
   operation: QueueOperation;
   record_id: string;
@@ -86,6 +88,7 @@ export async function enqueueOfflineOp(input: {
 }): Promise<OfflineQueueItem> {
   const item: OfflineQueueItem = {
     id: makeQueueId(),
+    unit_id: input.unit_id,
     table: input.table,
     operation: input.operation,
     record_id: input.record_id,
@@ -126,17 +129,18 @@ function compareQueueItems(a: OfflineQueueItem, b: OfflineQueueItem): number {
   return (TABLE_FLUSH_ORDER[a.table] ?? 99) - (TABLE_FLUSH_ORDER[b.table] ?? 99);
 }
 
-export async function getPendingQueueItems(): Promise<OfflineQueueItem[]> {
+export async function getPendingQueueItems(unitId?: string): Promise<OfflineQueueItem[]> {
   const db = await getDB();
-  if (db) {
-    const all = (await db.getAll(STORE_NAME)) as OfflineQueueItem[];
-    return all.sort(compareQueueItems);
-  }
-  return readFallback().sort(compareQueueItems);
+  const all = db
+    ? ((await db.getAll(STORE_NAME)) as OfflineQueueItem[])
+    : readFallback();
+  // Security (QA-002): isolate queued writes per unit_id so shared phones never leak across orgs.
+  const scoped = unitId ? all.filter((item) => item.unit_id === unitId) : all;
+  return scoped.sort(compareQueueItems);
 }
 
-export async function getPendingQueueCount(): Promise<number> {
-  const items = await getPendingQueueItems();
+export async function getPendingQueueCount(unitId?: string): Promise<number> {
+  const items = await getPendingQueueItems(unitId);
   return items.length;
 }
 
@@ -164,7 +168,14 @@ export async function incrementQueueAttempts(id: string): Promise<void> {
   }
 }
 
-export async function clearOfflineQueue(): Promise<void> {
+export async function clearOfflineQueue(unitId?: string): Promise<void> {
+  if (unitId) {
+    const items = await getPendingQueueItems(unitId);
+    for (const item of items) {
+      await removeQueueItem(item.id);
+    }
+    return;
+  }
   const db = await getDB();
   if (db) {
     await db.clear(STORE_NAME);
@@ -175,12 +186,13 @@ export async function clearOfflineQueue(): Promise<void> {
 
 /**
  * Flushes all pending queue items using the provided sender callback.
- * Stops keeping items that succeed; increments attempts on failures so they retry later.
+ * When unitId is provided, only items owned by that unit are flushed and counted.
  */
 export async function flushOfflineQueue(
-  sender: (item: OfflineQueueItem) => Promise<{ ok: boolean }>
+  sender: (item: OfflineQueueItem) => Promise<{ ok: boolean }>,
+  unitId?: string
 ): Promise<{ synced: number; failed: number; remaining: number }> {
-  const items = await getPendingQueueItems();
+  const items = await getPendingQueueItems(unitId);
   let synced = 0;
   let failed = 0;
 
@@ -200,6 +212,6 @@ export async function flushOfflineQueue(
     }
   }
 
-  const remaining = await getPendingQueueCount();
+  const remaining = await getPendingQueueCount(unitId);
   return { synced, failed, remaining };
 }

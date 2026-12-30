@@ -15,9 +15,10 @@ describe('Offline Queue', () => {
   });
 
   it('enqueues offline operations and tracks pending count', async () => {
-    expect(await getPendingQueueCount()).toBe(0);
+    expect(await getPendingQueueCount('unit-a')).toBe(0);
 
     await enqueueOfflineOp({
+      unit_id: 'unit-a',
       table: 'daily_counts',
       operation: 'upsert',
       record_id: 'dc-1',
@@ -25,6 +26,7 @@ describe('Offline Queue', () => {
       entered_by: 'Owner',
     });
     await enqueueOfflineOp({
+      unit_id: 'unit-a',
       table: 'owed_entries',
       operation: 'upsert',
       record_id: 'ow-1',
@@ -32,14 +34,47 @@ describe('Offline Queue', () => {
       entered_by: 'Helper',
     });
 
-    expect(await getPendingQueueCount()).toBe(2);
-    const items = await getPendingQueueItems();
+    expect(await getPendingQueueCount('unit-a')).toBe(2);
+    const items = await getPendingQueueItems('unit-a');
     expect(items[0].entered_by).toBe('Owner');
     expect(items[1].entered_by).toBe('Helper');
   });
 
+  it('isolates offline queue operations per unit_id across shared devices (QA-002)', async () => {
+    await enqueueOfflineOp({
+      unit_id: 'unit-a',
+      table: 'daily_counts',
+      operation: 'upsert',
+      record_id: 'dc-a',
+      payload: { id: 'dc-a', unit_id: 'unit-a', sarees_count: 4 },
+      entered_by: 'Owner',
+    });
+    await enqueueOfflineOp({
+      unit_id: 'unit-b',
+      table: 'daily_counts',
+      operation: 'upsert',
+      record_id: 'dc-b',
+      payload: { id: 'dc-b', unit_id: 'unit-b', sarees_count: 2 },
+      entered_by: 'Helper',
+    });
+
+    expect(await getPendingQueueCount('unit-a')).toBe(1);
+    expect(await getPendingQueueCount('unit-b')).toBe(1);
+
+    const flushedIds: string[] = [];
+    const resB = await flushOfflineQueue(async (item) => {
+      flushedIds.push(item.record_id);
+      return { ok: true };
+    }, 'unit-b');
+
+    expect(resB).toEqual({ synced: 1, failed: 0, remaining: 0 });
+    expect(flushedIds).toEqual(['dc-b']);
+    expect(await getPendingQueueCount('unit-a')).toBe(1);
+  });
+
   it('flushes succeeded items and keeps failed items with incremented attempts', async () => {
     await enqueueOfflineOp({
+      unit_id: 'unit-a',
       table: 'expenses',
       operation: 'upsert',
       record_id: 'ex-ok',
@@ -47,6 +82,7 @@ describe('Offline Queue', () => {
       entered_by: 'Owner',
     });
     await enqueueOfflineOp({
+      unit_id: 'unit-a',
       table: 'expenses',
       operation: 'upsert',
       record_id: 'ex-fail',
@@ -56,10 +92,10 @@ describe('Offline Queue', () => {
 
     const result = await flushOfflineQueue(async (item) => ({
       ok: item.record_id === 'ex-ok',
-    }));
+    }), 'unit-a');
 
     expect(result).toEqual({ synced: 1, failed: 1, remaining: 1 });
-    const remaining = await getPendingQueueItems();
+    const remaining = await getPendingQueueItems('unit-a');
     expect(remaining).toHaveLength(1);
     expect(remaining[0].record_id).toBe('ex-fail');
     expect(remaining[0].attempts).toBe(1);

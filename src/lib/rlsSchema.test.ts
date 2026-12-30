@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import migrationSql from '../../supabase/migrations/0001_initial_schema.sql?raw';
 import loansMigrationSql from '../../supabase/migrations/0005_bank_loans.sql?raw';
 import neonSchemaSql from '../../db/schema.sql?raw';
+import apiAuthSource from '../../api/auth.ts?raw';
 import apiSyncSource from '../../api/sync.ts?raw';
 import seedSql from '../../supabase/seed.sql?raw';
 import rlsSql from '../../supabase/tests/rls_isolation.test.sql?raw';
@@ -76,5 +77,12 @@ describe('Supabase Schema & RLS Verification', () => {
     expect(apiSyncSource).toContain('unit_id: member.unit_id');
     expect(apiSyncSource).toContain('WHERE public.${table}.unit_id = EXCLUDED.unit_id');
     expect(apiSyncSource).toContain('Invalid reference for');
+    // QA-006: server always enforces authenticated role & username
+    expect(apiSyncSource).toContain('entered_by: member.role');
+    expect(apiSyncSource).toContain('entered_by_name: member.username');
+    expect(apiSyncSource).not.toContain('raw.entered_by ===');
+    // QA-001: invite-code join-org cannot self-elevate to Owner
+    expect(apiAuthSource).toContain("const role = 'Helper' as const;");
+    expect(apiAuthSource).not.toContain("body.role === 'Owner'");
   });
 });

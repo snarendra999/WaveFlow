@@ -30,7 +30,8 @@ test.describe('Weave Full E2E Audit', () => {
 
     await page.getByRole('button', { name: 'Join Org' }).click();
     await expect(page.getByLabel(/Organization Code/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Helper', exact: true })).toBeVisible();
+    await expect(page.getByText(/start as Helper for security/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Owner', exact: true })).toHaveCount(0);
 
     // Switch back to Sign In and check EN -> TE translation on login
     await page.getByRole('button', { name: 'Sign In' }).click();

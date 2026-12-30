@@ -32,6 +32,7 @@ import { useWeaveStore } from '../store/WeaveStore';
 import { downloadFullCSV } from '../lib/csvExport';
 import { formatActor } from '../lib/format';
 import { themeTokens } from '../theme/tokens';
+import { ConfirmModal } from './ConfirmModal';
 
 export type NavTab =
   | 'home'
@@ -55,13 +56,15 @@ interface AppShellProps {
 
 export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
   const { t, toggleLang } = useI18n();
-  const { enteredBy, member, memberUsername, setEnteredBy, rotateInviteCode, theme, toggleTheme, signOut } =
+  const { enteredBy, member, memberUsername, isDemoMode, setEnteredBy, rotateInviteCode, theme, toggleTheme, signOut } =
     useAuth();
   const { db, isOnline, isSyncing, pendingSyncCount, syncNow } = useWeaveStore();
   const [moreOpen, setMoreOpen] = useState(false);
   const [csvNotice, setCsvNotice] = useState<string | null>(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [rotatingInvite, setRotatingInvite] = useState(false);
+  const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
 
   const actorLabel = formatActor(enteredBy, memberUsername, t.roles);
 
@@ -80,6 +83,14 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
     setRotatingInvite(true);
     await rotateInviteCode();
     setRotatingInvite(false);
+  };
+
+  const handleSignOutClick = () => {
+    if (!isDemoMode && pendingSyncCount > 0) {
+      setConfirmSignOutOpen(true);
+      return;
+    }
+    void signOut();
   };
 
   const handleExportCsv = () => {
@@ -175,7 +186,7 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
             {/* Sign out */}
             <button
               type="button"
-              onClick={signOut}
+              onClick={handleSignOutClick}
               aria-label={t.auth.signOut}
               className="touch-target inline-flex min-w-[40px] items-center justify-center rounded-xl border border-white/25 bg-white/10 px-2 py-1.5 text-white transition hover:bg-white/20 sm:min-w-[48px] sm:px-2.5"
             >
@@ -282,7 +293,7 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
                   <button
                     type="button"
                     disabled={rotatingInvite}
-                    onClick={() => void handleRotateInvite()}
+                    onClick={() => setConfirmRotateOpen(true)}
                     className="touch-target inline-flex items-center gap-1 rounded-lg border border-[var(--weave-border)] bg-[var(--weave-surface)] px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${rotatingInvite ? 'animate-spin' : ''}`} />
@@ -394,6 +405,27 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
           </button>
         </div>
       </nav>
+
+      <ConfirmModal
+        open={confirmRotateOpen}
+        danger={false}
+        message={t.auth.confirmRotateCode}
+        onCancel={() => setConfirmRotateOpen(false)}
+        onConfirm={() => {
+          setConfirmRotateOpen(false);
+          void handleRotateInvite();
+        }}
+      />
+
+      <ConfirmModal
+        open={confirmSignOutOpen}
+        message={t.auth.confirmSignOutPending}
+        onCancel={() => setConfirmSignOutOpen(false)}
+        onConfirm={() => {
+          setConfirmSignOutOpen(false);
+          void signOut();
+        }}
+      />
     </div>
   );
 }

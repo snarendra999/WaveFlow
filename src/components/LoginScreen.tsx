@@ -49,7 +49,6 @@ export function LoginScreen() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [joinRole, setJoinRole] = useState<EnteredBy>('Helper');
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -130,7 +129,8 @@ export function LoginScreen() {
       return;
     }
     setSubmitting(true);
-    const res = await joinOrganization(orgCode, cleanUser, password, joinRole, email);
+    // Security (QA-001): invite-code self-signup is Helper-only.
+    const res = await joinOrganization(orgCode, cleanUser, password, 'Helper', email);
     setSubmitting(false);
     if (res.error) setError(res.error);
   };
@@ -481,28 +481,8 @@ export function LoginScreen() {
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-semibold">{t.auth.roleLabel}</label>
-              <div className="grid grid-cols-2 gap-3">
-                {roles.map((r) => {
-                  const active = joinRole === r.value;
-                  return (
-                    <button
-                      key={r.value}
-                      type="button"
-                      onClick={() => setJoinRole(r.value)}
-                      aria-pressed={active}
-                      className={`touch-target rounded-xl border-2 px-4 py-2.5 text-base font-semibold transition ${
-                        active
-                          ? 'border-indigo-700 bg-indigo-950 text-white dark:border-amber-400 dark:bg-amber-500 dark:text-slate-950'
-                          : 'border-[var(--weave-border)] bg-[var(--weave-surface-muted)]'
-                      }`}
-                    >
-                      {r.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs font-semibold text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-amber-200">
+              {t.auth.joinHelperOnlyNote}
             </div>
 
             <div>

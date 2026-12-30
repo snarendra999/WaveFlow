@@ -120,11 +120,9 @@ export async function POST(req: Request): Promise<Response> {
       ...raw,
       id: recordId,
       unit_id: member.unit_id,
-      entered_by: raw.entered_by === 'Helper' || raw.entered_by === 'Owner' ? raw.entered_by : member.role,
-      entered_by_name:
-        typeof raw.entered_by_name === 'string' && raw.entered_by_name.trim()
-          ? raw.entered_by_name.trim()
-          : member.username,
+      // Security (QA-006): always enforce authenticated actor identity server-side.
+      entered_by: member.role,
+      entered_by_name: member.username,
     };
 
     const cols = allowedCols.filter((c) => c in sanitized && sanitized[c] !== undefined);

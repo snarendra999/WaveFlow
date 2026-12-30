@@ -512,6 +512,24 @@ export function PayEmiModal({
             </div>
           </div>
 
+          {(() => {
+            const total = Number.parseFloat(amount || '0') || 0;
+            const splitSum =
+              (Number.parseFloat(principalPart || '0') || 0) +
+              (Number.parseFloat(interestPart || '0') || 0);
+            if (total > 0 && Math.abs(splitSum - total) > 1) {
+              return (
+                <p
+                  role="status"
+                  className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200"
+                >
+                  {t.dashboards.emiSplitMismatch}: {formatINR(splitSum)} ≠ {formatINR(total)}
+                </p>
+              );
+            }
+            return null;
+          })()}
+
           <input
             type="text"
             value={notes}

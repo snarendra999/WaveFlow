@@ -160,11 +160,19 @@ export function calculatePeriodSummary(
   wagesEarned += wagesExpense;
   wagesPaid += wagesExpense;
 
+  // QA-004: ignore orphaned loan payments whose parent loan was soft-deleted.
+  const activeLoanIds = new Set(
+    (db.loans ?? []).filter((l) => !l.deleted_at).map((l) => l.id)
+  );
   let loanEmiPaid = 0;
   let loanPrincipalPaid = 0;
   let loanInterestPaid = 0;
   for (const lp of db.loan_payments ?? []) {
-    if (lp.deleted_at || !isDateInPeriod(lp.for_month || lp.payment_date, period, currentMonth)) {
+    if (
+      lp.deleted_at ||
+      !activeLoanIds.has(lp.loan_id) ||
+      !isDateInPeriod(lp.for_month || lp.payment_date, period, currentMonth)
+    ) {
       continue;
     }
     loanEmiPaid += lp.amount;
@@ -279,8 +287,11 @@ export function calculateMonthlySeries(
     else pt.other += ex.amount;
   }
 
+  const activeLoanIds = new Set(
+    (db.loans ?? []).filter((l) => !l.deleted_at).map((l) => l.id)
+  );
   for (const lp of db.loan_payments ?? []) {
-    if (lp.deleted_at) continue;
+    if (lp.deleted_at || !activeLoanIds.has(lp.loan_id)) continue;
     const pt = byMonth.get((lp.for_month || lp.payment_date).slice(0, 7));
     if (!pt) continue;
     pt.loanEmiPaid += lp.amount;
@@ -598,8 +609,13 @@ export function calculateFactoryOverviewSnapshot(db: WeaveDatabase, todayIST: st
   const buyerSummary = calculateBuyerSareeSummary(db.owed_entries);
   const sareesWithYou = calculateSareesWithYou(db.daily_counts, db.owed_entries);
   const loans = calculateLoansPortfolio(db.loans ?? [], db.loan_payments ?? [], todayIST);
-  const activeLoomsCount = db.looms.filter((l) => !l.deleted_at && l.is_active).length;
-  const activeWarpsCount = db.warps.filter((w) => !w.deleted_at && w.status === 'active').length;
+  const activeLoomIds = new Set(
+    db.looms.filter((l) => !l.deleted_at && l.is_active).map((l) => l.id)
+  );
+  const activeLoomsCount = activeLoomIds.size;
+  const activeWarpsCount = db.warps.filter(
+    (w) => !w.deleted_at && w.status === 'active' && activeLoomIds.has(w.loom_id)
+  ).length;
   return {
     buyerBalance,
     buyerSummary,

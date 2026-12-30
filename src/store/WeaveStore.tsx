@@ -397,10 +397,11 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
-  // Load initial pending queue count on mount
+  // Load initial pending queue count on mount / org switch
   useEffect(() => {
     let active = true;
-    getPendingQueueCount()
+    const activeUnitId = unitIdRef.current;
+    getPendingQueueCount(activeUnitId)
       .then((count) => {
         if (active && isMountedRef.current) setPendingSyncCount(count);
       })
@@ -408,7 +409,7 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
     return () => {
       active = false;
     };
-  }, []);
+  }, [member?.unit_id, isDemoMode]);
 
   const syncNow = useCallback(async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -422,18 +423,22 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
     try {
       const useApi =
         isBackendConfigured() && !isDemoModeRef.current && hasMemberRef.current;
+      const activeUnitId = unitIdRef.current;
       const result = await flushOfflineQueue(async (item) => {
         if (!useApi) {
           // Demo mode: mark queued item as synced once online
           return { ok: true };
         }
-        const activeUnitId = unitIdRef.current;
         if (!activeUnitId || activeUnitId === DEFAULT_UNIT_ID) {
+          return { ok: false };
+        }
+        // Defense in depth (QA-002): never stamp another unit's queued write onto this org.
+        if (item.unit_id !== activeUnitId) {
           return { ok: false };
         }
         const normalizedPayload: Record<string, unknown> = {
           ...item.payload,
-          unit_id: activeUnitId,
+          unit_id: item.unit_id,
           entered_by_name: item.payload.entered_by_name ?? memberUsernameRef.current ?? null,
         };
         const res = await apiSyncRecord({
@@ -443,7 +448,7 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
           payload: normalizedPayload,
         });
         return { ok: !res.error };
-      });
+      }, activeUnitId);
       if (isMountedRef.current) {
         setPendingSyncCount(result.remaining);
         if (result.synced > 0) {
@@ -479,7 +484,7 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
         if (typeof navigator === 'undefined' || navigator.onLine) {
           await syncNow();
         }
-        const remainingOffline = await getPendingQueueCount();
+        const remainingOffline = await getPendingQueueCount(uid);
         if (remainingOffline > 0) {
           return;
         }
@@ -658,13 +663,15 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
     if (ops.length === 0) return;
 
     void (async () => {
+      const activeUnitId = unitIdRef.current;
       for (const op of ops) {
         await enqueueOfflineOp({
           ...op,
+          unit_id: activeUnitId,
           entered_by: enteredBy,
         });
       }
-      const count = await getPendingQueueCount();
+      const count = await getPendingQueueCount(activeUnitId);
       if (isMountedRef.current) {
         setPendingSyncCount(count);
       }
@@ -1230,7 +1237,8 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
                 ...w,
                 is_active: isActive,
                 left_date: isActive ? null : leftDate,
-                joined_date: isActive ? getTodayIST() : w.joined_date,
+                // QA-010: preserve original joined_date when re-hiring a weaver.
+                joined_date: w.joined_date ?? (isActive ? getTodayIST() : null),
                 updated_at: now,
                 entered_by: enteredBy,
                 entered_by_name: memberUsernameRef.current,
@@ -1773,6 +1781,27 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
         const nextLoans = list.map((l) =>
           l.id === loanId ? { ...l, deleted_at: now, updated_at: now } : l
         );
+        // QA-004: atomically soft-delete child EMI payments so they cannot orphan inside dashboard totals.
+        const childLogs: ActivityLogEntry[] = [];
+        const nextPayments = (prev.loan_payments ?? []).map((lp) => {
+          if (lp.loan_id === loanId && !lp.deleted_at) {
+            childLogs.push(
+              createActivity(
+                unitIdRef.current,
+                enteredBy,
+                memberUsernameRef.current,
+                'delete',
+                'loan_payment',
+                lp.id,
+                `EMI ${target.lender_name} (${lp.for_month})`,
+                formatINR(lp.amount),
+                'deleted (loan deleted)'
+              )
+            );
+            return { ...lp, deleted_at: now, updated_at: now };
+          }
+          return lp;
+        });
         const log = createActivity(
           unitIdRef.current,
           enteredBy,
@@ -1782,9 +1811,14 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
           loanId,
           `Loan ${target.lender_name}`,
           formatINR(target.principal_amount),
-          'deleted'
+          childLogs.length > 0 ? `deleted (+${childLogs.length} EMI)` : 'deleted'
         );
-        return { ...prev, loans: nextLoans, activity_log: [log, ...prev.activity_log] };
+        return {
+          ...prev,
+          loans: nextLoans,
+          loan_payments: nextPayments,
+          activity_log: [log, ...childLogs, ...prev.activity_log],
+        };
       });
     },
     [enteredBy]
@@ -1803,7 +1837,7 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
       const now = nowISTISO();
       const safeAmount = Math.max(0, input.amount);
       const safePrincipal = Math.max(0, Math.min(safeAmount, input.principalPart));
-      const safeInterest = Math.max(0, input.interestPart);
+      const safeInterest = Math.max(0, Math.min(safeAmount, input.interestPart));
       setDb((prev) => {
         const loan = (prev.loans ?? []).find((l) => l.id === input.loanId);
         const loanLabel = loan?.lender_name ?? input.loanId;
@@ -1879,7 +1913,7 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
   const resetDemoData = useCallback(() => {
     skipNextQueueRef.current = true;
     setDb(createSeedDatabase());
-    void clearOfflineQueue().then(() => setPendingSyncCount(0));
+    void clearOfflineQueue(unitIdRef.current).then(() => setPendingSyncCount(0));
   }, []);
 
   return (

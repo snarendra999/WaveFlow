@@ -186,4 +186,24 @@ describe('Milestone 1: App Shell, i18n, Opening Animation & Auth', () => {
     expect(screen.getByText(/Soft-deleted/i)).toBeInTheDocument();
     expect(screen.getByText(/₹4,000/)).toBeInTheDocument();
   });
+
+  it('updates rate and recalculates amount when switching looms under Spend -> Wages (QA-007)', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue in Offline Demo Mode/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Spend' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wages' }));
+    fireEvent.change(screen.getByLabelText(/Sarees/i), { target: { value: '10' } });
+
+    // Loom 1 -> Raju (₹350) => ₹3,500
+    fireEvent.change(screen.getByLabelText(/Loom/i), { target: { value: 'loom-1' } });
+    expect(screen.getByLabelText(/Rate \/ saree/i)).toHaveValue(350);
+    expect(screen.getByLabelText(/Amount \(₹\)/i)).toHaveValue(3500);
+
+    // Switch to Loom 2 -> Lakshmi (₹360) => ₹3,600
+    fireEvent.change(screen.getByLabelText(/Loom/i), { target: { value: 'loom-2' } });
+    expect(screen.getByLabelText(/Rate \/ saree/i)).toHaveValue(360);
+    expect(screen.getByLabelText(/Amount \(₹\)/i)).toHaveValue(3600);
+  });
 });

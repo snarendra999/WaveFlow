@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateExpensesByLoom,
+  calculateFactoryOverviewSnapshot,
   calculateLoansPortfolio,
   calculateLoomProduction,
   calculateMonthlySeries,
@@ -166,5 +167,83 @@ describe('Dashboard Analytics & Bank Loans', () => {
     expect(summary.wagesEarned).toBe(1200);
     expect(summary.other).toBe(0);
     expect(summary.totalOperatingCosts).toBe(1200);
+  });
+
+  it('ignores orphaned loan payments and warps on deleted looms (QA-004, QA-013)', () => {
+    const db = createEmptyDatabase();
+    db.looms = [
+      {
+        id: 'loom-del',
+        unit_id: 'u-1',
+        name: 'Old Loom',
+        default_weaver_id: null,
+        is_active: false,
+        sort_order: 1,
+        entered_by: 'Owner',
+        created_at: '2026-12-01T10:00:00+05:30',
+        updated_at: '2026-12-02T10:00:00+05:30',
+        deleted_at: '2026-12-02T10:00:00+05:30',
+      },
+    ];
+    db.warps = [
+      {
+        id: 'warp-orphan',
+        unit_id: 'u-1',
+        loom_id: 'loom-del',
+        start_date: '2026-12-01',
+        end_date: null,
+        sarees_already_woven: 5,
+        blouse_pallu_colour: 'Gold',
+        body_colours: ['Red'],
+        status: 'active',
+        entered_by: 'Owner',
+        created_at: '2026-12-01T10:00:00+05:30',
+        updated_at: '2026-12-01T10:00:00+05:30',
+        deleted_at: null,
+      },
+    ];
+    db.loans = [
+      {
+        id: 'ln-del',
+        unit_id: 'u-1',
+        lender_name: 'Deleted Bank',
+        loan_type: 'bank',
+        loom_id: null,
+        principal_amount: 100000,
+        interest_rate_pct: 10,
+        monthly_emi: 5000,
+        emi_due_day: 5,
+        start_date: '2026-12-01',
+        tenure_months: 24,
+        status: 'active',
+        entered_by: 'Owner',
+        created_at: '2026-12-01T10:00:00+05:30',
+        updated_at: '2026-12-10T10:00:00+05:30',
+        deleted_at: '2026-12-10T10:00:00+05:30',
+      },
+    ];
+    db.loan_payments = [
+      {
+        id: 'lp-orphan',
+        unit_id: 'u-1',
+        loan_id: 'ln-del',
+        payment_date: '2026-12-05',
+        for_month: '2026-12',
+        amount: 5000,
+        principal_part: 4200,
+        interest_part: 800,
+        entered_by: 'Owner',
+        created_at: '2026-12-05T10:00:00+05:30',
+        updated_at: '2026-12-05T10:00:00+05:30',
+        deleted_at: null,
+      },
+    ];
+
+    const summary = calculatePeriodSummary(db, 'this_month', '2026-12');
+    expect(summary.loanEmiPaid).toBe(0);
+    const series = calculateMonthlySeries(db, '2026-12', 1);
+    expect(series[0].loanEmiPaid).toBe(0);
+    const snap = calculateFactoryOverviewSnapshot(db, '2026-12-30');
+    expect(snap.activeWarpsCount).toBe(0);
   });
 });

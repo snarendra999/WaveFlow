@@ -245,7 +245,8 @@ export async function POST(req: Request): Promise<Response> {
       const inviteCode = String(body.inviteCode ?? '').trim().toUpperCase();
       const username = String(body.username ?? '').trim().toLowerCase();
       const password = String(body.password ?? '');
-      const role = body.role === 'Owner' ? 'Owner' : 'Helper';
+      // Security (QA-001): invite-code self-signup is Helper-only; Owner promotion requires an explicit admin flow.
+      const role = 'Helper' as const;
       const rawEmail = String(body.email ?? '').trim().toLowerCase();
       const email = rawEmail.includes('@') ? rawEmail : null;
 
