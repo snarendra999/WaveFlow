@@ -553,7 +553,7 @@ export function LoginScreen() {
                 autoCapitalize="characters"
                 value={orgCode}
                 onChange={(e) => setOrgCode(e.target.value.toUpperCase())}
-                placeholder="SLV842"
+                placeholder={t.auth.inviteCodePlaceholder}
                 className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-base font-bold uppercase tracking-wider"
               />
             </div>
@@ -568,7 +568,7 @@ export function LoginScreen() {
                 autoCapitalize="none"
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                placeholder="narendra"
+                placeholder={t.auth.usernamePlaceholder}
                 className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-base"
               />
             </div>
