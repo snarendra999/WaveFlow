@@ -30,7 +30,7 @@ export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
     const lastGiven = db.owed_entries.find(
       (e) => !e.deleted_at && e.type === 'given' && e.rate_per_saree != null
     );
-    return lastGiven?.rate_per_saree ? String(lastGiven.rate_per_saree) : '400';
+    return lastGiven?.rate_per_saree ? String(lastGiven.rate_per_saree) : '';
   });
   const [amount, setAmount] = useState<string>('');
   const [receivedSareesCount, setReceivedSareesCount] = useState<string>('');
@@ -258,7 +258,8 @@ export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
                     min={1}
                     value={sareesCount}
                     onChange={(e) => setSareesCount(e.target.value)}
-                    placeholder="50"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="0"
                     className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-lg font-bold"
                   />
                 </div>
@@ -273,7 +274,8 @@ export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
                     min={1}
                     value={ratePerSaree}
                     onChange={(e) => setRatePerSaree(e.target.value)}
-                    placeholder="400"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="0"
                     className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-lg font-bold"
                   />
                 </div>
@@ -305,7 +307,8 @@ export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
                     min={1}
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    placeholder="5000"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="0"
                     className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-lg font-bold"
                   />
                 </div>
@@ -325,7 +328,8 @@ export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
                       min={1}
                       value={receivedSareesCount}
                       onChange={(e) => setReceivedSareesCount(e.target.value)}
-                      placeholder="10"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      placeholder="0"
                       className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-lg font-bold"
                     />
                   </div>

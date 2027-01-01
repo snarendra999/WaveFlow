@@ -265,7 +265,7 @@ export function ExpensesScreen() {
                       min={0}
                       value={sareesCount}
                       onChange={(e) => handleWageSareesChange(e.target.value)}
-                      placeholder="8"
+                      placeholder="0"
                       className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface)] px-3 py-2.5 text-lg font-bold"
                     />
                   </div>
@@ -280,7 +280,7 @@ export function ExpensesScreen() {
                       min={0}
                       value={ratePerSaree}
                       onChange={(e) => handleWageRateChange(e.target.value)}
-                      placeholder="150"
+                      placeholder="0"
                       className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface)] px-3 py-2.5 text-lg font-bold"
                     />
                   </div>
@@ -312,7 +312,7 @@ export function ExpensesScreen() {
                 min={1}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="1500"
+                placeholder="0"
                 className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-lg font-bold"
               />
             </div>

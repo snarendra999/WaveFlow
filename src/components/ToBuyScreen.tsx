@@ -306,7 +306,7 @@ export function ToBuyScreen() {
                     min={1}
                     value={buyAmount}
                     onChange={(e) => setBuyAmount(e.target.value)}
-                    placeholder="500"
+                    placeholder="0"
                     className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3 py-2.5 text-lg font-bold"
                   />
                 </div>

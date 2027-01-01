@@ -187,7 +187,7 @@ export function LoanFormModal({
                 min={1}
                 value={principalAmount}
                 onChange={(e) => setPrincipalAmount(e.target.value)}
-                placeholder="500000"
+                placeholder="0"
                 className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3 py-2.5 text-base font-bold"
               />
             </div>
@@ -202,7 +202,7 @@ export function LoanFormModal({
                 min={1}
                 value={monthlyEmi}
                 onChange={(e) => setMonthlyEmi(e.target.value)}
-                placeholder="16000"
+                placeholder="0"
                 className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3 py-2.5 text-base font-bold"
               />
             </div>
