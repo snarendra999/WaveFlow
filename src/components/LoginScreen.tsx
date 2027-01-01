@@ -629,21 +629,6 @@ export function LoginScreen() {
           </form>
         )}
 
-        {backendReady && tab === 'signin' && (
-          <div className="mt-5 border-t border-[var(--weave-border)] pt-4">
-            <button
-              type="button"
-              onClick={() => enterDemoMode(true)}
-              className="touch-target w-full rounded-xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-base font-bold text-amber-900 transition hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200"
-            >
-              {t.auth.tryDemoBtn}
-            </button>
-            <p className="mt-2 text-center text-xs text-[var(--weave-text-muted)]">
-              {t.auth.tryDemoHint}
-            </p>
-          </div>
-        )}
-
         {!backendReady && tab === 'signin' && (
           <div className="mt-5 border-t border-[var(--weave-border)] pt-4">
             <p className="mb-3 text-center text-xs text-[var(--weave-text-muted)]">

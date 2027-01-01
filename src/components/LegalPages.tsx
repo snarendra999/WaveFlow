@@ -118,12 +118,12 @@ export function LegalPages({ kind }: LegalPagesProps) {
 
             <section className="space-y-2 text-sm leading-relaxed">
               <h2 className="text-base font-bold">
-                {isTe ? '3. డెమో మోడ్' : '3. Live Demo Mode (?demo=1)'}
+                {isTe ? '3. ఆఫ్‌లైన్ లోకల్ క్యాష్' : '3. Local Offline Cache'}
               </h2>
               <p>
                 {isTe
-                  ? 'డెమో మోడ్‌లో చూపించే నమూనా డేటా మీ బ్రౌజర్‌లో మాత్రమే ఉంటుంది; మా సర్వర్‌కు పంపబడదు.'
-                  : 'Sample data loaded via Live Demo Mode (?demo=1) stays strictly inside your browser and is never sent to our servers.'}
+                  ? 'మీరు ఆఫ్‌లైన్‌లో నమోదు చేసిన మార్పులు నెట్ వచ్చే వరకు మీ ఫోన్‌లోనే సురక్షితంగా నిల్వ చేయబడి, ఆ తర్వాత సింక్ అవుతాయి.'
+                  : 'Offline edits are temporarily stored inside your browser until your device reconnects and syncs them securely.'}
               </p>
             </section>
 
@@ -235,12 +235,12 @@ export function LegalPages({ kind }: LegalPagesProps) {
 
             <section className="space-y-2 text-sm leading-relaxed">
               <h2 className="text-base font-bold">
-                {isTe ? '3. ఫోన్ లోకల్ డేటా / డెమో డేటా తొలగించడం' : '3. Clearing Local Device / Demo Data'}
+                {isTe ? '3. ఫోన్ లోకల్ క్యాష్ తొలగించడం' : '3. Clearing Local Device Data'}
               </h2>
               <p>
                 {isTe
-                  ? 'డెమో డేటా మీ ఫోన్‌లో మాత్రమే ఉంటుంది. Chrome → Settings → Site settings → weave-app-three.vercel.app → Clear & reset ద్వారా వెంటనే తొలగించవచ్చు.'
-                  : 'Demo Mode data and offline caches live only on your device. You can erase them immediately via Chrome → Settings → Site settings → weave-app-three.vercel.app → Clear & reset.'}
+                  ? 'ఆఫ్‌లైన్ క్యాష్ మీ ఫోన్‌లో మాత్రమే ఉంటుంది. Chrome → Settings → Site settings → weave-app-three.vercel.app → Clear & reset ద్వారా వెంటనే తొలగించవచ్చు.'
+                  : 'Offline caches live only on your device. You can erase them immediately via Chrome → Settings → Site settings → weave-app-three.vercel.app → Clear & reset.'}
               </p>
             </section>
 

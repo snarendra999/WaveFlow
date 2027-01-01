@@ -18,7 +18,6 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { useAuth } from '../context/AuthContext';
 import { useWeaveStore } from '../store/WeaveStore';
 import { formatINR, getTodayIST } from '../lib/format';
 import {
@@ -68,15 +67,12 @@ const PALETTE = {
 
 export function DashboardsScreen({ initialTab = 'overview' }: DashboardsScreenProps) {
   const { t, lang } = useI18n();
-  const { isDemoMode } = useAuth();
   const {
     db,
     saveLoan,
     deleteLoan,
     addLoanPayment,
     deleteLoanPayment,
-    loadSamplePreview,
-    resetDemoData,
   } = useWeaveStore();
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
@@ -227,28 +223,6 @@ export function DashboardsScreen({ initialTab = 'overview' }: DashboardsScreenPr
               {t.dashboards.subtitle}
             </p>
           </div>
-
-          {isDemoMode && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={loadSamplePreview}
-                className="touch-target inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-extrabold text-indigo-950 shadow-md transition hover:bg-amber-300"
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                <span>{t.dashboards.loadSampleBtn}</span>
-              </button>
-              {(db.loans?.length ?? 0) > 0 && (
-                <button
-                  type="button"
-                  onClick={resetDemoData}
-                  className="touch-target rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-xs font-bold text-white"
-                >
-                  {t.dashboards.resetSampleBtn}
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Period Filter Ribbon */}

@@ -70,6 +70,7 @@ export const ORG_CODE_KEY = 'weave_last_org_code';
 const MEMBER_CACHE_KEY = 'weave_member_cache_v2';
 
 export function isDemoUrlRequested(): boolean {
+  if (isBackendConfigured()) return false;
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('demo') === '1';
 }
@@ -108,6 +109,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isBackendConfigured() ? readCachedMember() : null
   );
   const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
+    if (isBackendConfigured()) {
+      try {
+        localStorage.removeItem(DEMO_KEY);
+        localStorage.removeItem(DEMO_SAMPLE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      return false;
+    }
     if (isDemoUrlRequested()) {
       try {
         localStorage.setItem(DEMO_KEY, 'true');
@@ -304,6 +314,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const enterDemoMode = useCallback((withSampleData = false) => {
+    if (isBackendConfigured()) return;
     setIsDemoMode(true);
     try {
       localStorage.setItem(DEMO_KEY, 'true');

@@ -170,13 +170,14 @@ describe('Neon same-origin API Auth & Migrated Claim flows', () => {
     expect(await screen.findByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
   });
 
-  it('skips splash and login into sample demo on ?demo=1 without calling live API', async () => {
+  it('does not bypass login on ?demo=1 when live backend is active', async () => {
     window.history.replaceState(null, '', '/?demo=1');
+    mockGetSession.mockResolvedValue({ data: { member: null }, error: null, status: 200 });
     render(<App />);
-    expect(await screen.findByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
-    expect(screen.getByTestId('home-owed-amount')).not.toHaveTextContent('₹0');
-    expect(mockGetSession).not.toHaveBeenCalled();
-    expect(mockFetchData).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(await screen.findByRole('heading', { name: /Sign in to Weave/i })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Skip Login/i)).not.toBeInTheDocument();
     window.history.replaceState(null, '', '/');
   });
 });
