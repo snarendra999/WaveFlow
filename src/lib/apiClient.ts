@@ -121,10 +121,10 @@ export async function apiJoinOrg(input: {
   });
 }
 
-export async function apiChangePassword(newPassword: string) {
+export async function apiChangePassword(currentPassword: string, newPassword: string) {
   return fetchJson<{ ok: boolean }>('/api/auth?action=change-password', {
     method: 'POST',
-    body: JSON.stringify({ newPassword }),
+    body: JSON.stringify({ currentPassword, newPassword }),
   });
 }
 

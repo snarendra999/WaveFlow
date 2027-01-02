@@ -124,6 +124,9 @@ CREATE TABLE IF NOT EXISTS public.daily_counts (
   deleted_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS idx_daily_counts_unit_date ON public.daily_counts(unit_id, count_date);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_counts_unique_active
+  ON public.daily_counts(unit_id, loom_id, count_date)
+  WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_daily_counts_loom_id ON public.daily_counts(loom_id);
 CREATE INDEX IF NOT EXISTS idx_daily_counts_weaver_id ON public.daily_counts(weaver_id);
 

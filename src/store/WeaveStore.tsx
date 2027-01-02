@@ -703,11 +703,20 @@ export function WeaveStoreProvider({ children }: { children: React.ReactNode }) 
 
         if (existingIdx >= 0) {
           const existing = prev.daily_counts[existingIdx];
+          const nextNotes = input.notes ?? existing.notes;
+          // Skip no-op updates so repeated taps do not spam activity_log or sync queue
+          if (
+            existing.sarees_count === input.sareesCount &&
+            (existing.weaver_id ?? null) === (input.weaverId ?? null) &&
+            (existing.notes ?? '') === (nextNotes ?? '')
+          ) {
+            return prev;
+          }
           const updated: DailyCount = {
             ...existing,
             sarees_count: input.sareesCount,
             weaver_id: input.weaverId,
-            notes: input.notes ?? existing.notes,
+            notes: nextNotes,
             updated_at: now,
             entered_by: enteredBy,
           entered_by_name: memberUsernameRef.current,

@@ -312,9 +312,20 @@ export async function POST(req: Request): Promise<Response> {
     if (action === 'change-password') {
       const member = await requireSession(req);
       if (!member) return json({ error: 'Unauthorized' }, 401);
+      const currentPassword = String(body.currentPassword ?? '');
       const newPassword = String(body.newPassword ?? '');
+      if (!currentPassword) {
+        return json({ error: 'Please enter your current password.' }, 400);
+      }
       if (newPassword.length < 6) {
-        return json({ error: 'Password must be at least 6 characters.' }, 400);
+        return json({ error: 'New password must be at least 6 characters.' }, 400);
+      }
+      const userRows = (await sql`
+        SELECT password_hash FROM public.app_users WHERE id = ${member.user_id} LIMIT 1
+      `) as Array<{ password_hash: string | null }>;
+      const existingHash = userRows[0]?.password_hash ?? null;
+      if (!existingHash || !verifyPassword(currentPassword, existingHash)) {
+        return json({ error: 'Current password is incorrect.' }, 403);
       }
       const pwdHash = hashPassword(newPassword);
       await sql`

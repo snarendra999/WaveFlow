@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BarChart3,
   BookOpen,
+  CheckCircle2,
   ChevronRight,
   Layers,
   Receipt,
@@ -85,6 +86,20 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
       : monthProfit.profitReceivedView;
 
   const recentActivity = useMemo(() => db.activity_log.slice(0, 5), [db.activity_log]);
+
+  const hasWeavers = useMemo(
+    () => db.weavers.some((w) => !w.deleted_at && w.is_active),
+    [db.weavers]
+  );
+  const hasLooms = useMemo(
+    () => db.looms.some((l) => !l.deleted_at && l.is_active),
+    [db.looms]
+  );
+  const hasWarps = useMemo(
+    () => db.warps.some((w) => !w.deleted_at && w.status === 'active'),
+    [db.warps]
+  );
+  const showSetupChecklist = !hasWeavers || !hasLooms || !hasWarps;
 
   const handleListen = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -264,6 +279,54 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </span>
       </button>
+
+      {/* 1-2-3 First-Time Setup Checklist (auto-hides once complete) */}
+      {showSetupChecklist && (
+        <section
+          aria-label={t.home.setupTitle}
+          className="rounded-2xl border border-indigo-200 bg-indigo-50/80 p-4 shadow-sm dark:border-indigo-700/70 dark:bg-indigo-950/50"
+        >
+          <p className="text-sm font-extrabold text-indigo-950 dark:text-amber-300">
+            {t.home.setupTitle}
+          </p>
+          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+            {t.home.setupSubtitle}
+          </p>
+          <div className="mt-3 space-y-2">
+            {(
+              [
+                { done: hasWeavers, label: `1. ${t.home.setupStep1}`, tab: 'weavers' as NavTab },
+                { done: hasLooms, label: `2. ${t.home.setupStep2}`, tab: 'looms' as NavTab },
+                { done: hasWarps, label: `3. ${t.home.setupStep3}`, tab: 'daily' as NavTab },
+              ] as const
+            ).map((step) => (
+              <button
+                key={step.tab}
+                type="button"
+                onClick={() => onNavigate(step.tab)}
+                className={`touch-target flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition sm:text-sm ${
+                  step.done
+                    ? 'border-green-300 bg-green-50 text-green-900 dark:border-green-700 dark:bg-green-950/40 dark:text-green-200'
+                    : 'border-indigo-200 bg-white text-indigo-950 hover:border-indigo-400 dark:border-indigo-700 dark:bg-[#0F1233] dark:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <CheckCircle2
+                    className={`h-4 w-4 shrink-0 ${
+                      step.done ? 'text-green-600 dark:text-green-400' : 'text-slate-300 dark:text-slate-600'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className={step.done ? 'line-through opacity-80' : ''}>{step.label}</span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-xs">
+                  {step.done ? t.home.setupDoneLabel : <ChevronRight className="h-4 w-4" />}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 4 Quick Action Buttons */}
       <section>

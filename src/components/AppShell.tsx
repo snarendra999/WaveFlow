@@ -11,10 +11,13 @@ import {
   Grid,
   Home,
   IndianRupee,
+  KeyRound,
   Landmark,
   Languages,
   LogOut,
+  Mail,
   Menu,
+  MessageCircle,
   Moon,
   RefreshCw,
   ShoppingBag,
@@ -56,8 +59,20 @@ interface AppShellProps {
 
 export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
   const { t, toggleLang } = useI18n();
-  const { enteredBy, member, memberUsername, isDemoMode, setEnteredBy, rotateInviteCode, theme, toggleTheme, signOut } =
-    useAuth();
+  const {
+    enteredBy,
+    member,
+    memberUsername,
+    isDemoMode,
+    setEnteredBy,
+    rotateInviteCode,
+    changePassword,
+    justCreatedOrg,
+    dismissOrgWelcome,
+    theme,
+    toggleTheme,
+    signOut,
+  } = useAuth();
   const { db, isOnline, isSyncing, pendingSyncCount, syncNow } = useWeaveStore();
   const [moreOpen, setMoreOpen] = useState(false);
   const [csvNotice, setCsvNotice] = useState<string | null>(null);
@@ -65,6 +80,42 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
   const [rotatingInvite, setRotatingInvite] = useState(false);
   const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
   const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
+  const [pwdModalOpen, setPwdModalOpen] = useState(false);
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [pwdError, setPwdError] = useState<string | null>(null);
+  const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
+  const [savingPwd, setSavingPwd] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdError(null);
+    setPwdSuccess(null);
+    if (!currentPwd) {
+      setPwdError(t.auth.errorMissing);
+      return;
+    }
+    if (newPwd.length < 6) {
+      setPwdError(t.auth.errorPasswordShort);
+      return;
+    }
+    if (newPwd !== confirmPwd) {
+      setPwdError(t.auth.passwordMismatch);
+      return;
+    }
+    setSavingPwd(true);
+    const res = await changePassword(currentPwd, newPwd);
+    setSavingPwd(false);
+    if (res.error) {
+      setPwdError(res.error);
+      return;
+    }
+    setCurrentPwd('');
+    setNewPwd('');
+    setConfirmPwd('');
+    setPwdSuccess(t.auth.passwordChanged);
+  };
 
   const actorLabel = formatActor(enteredBy, memberUsername, t.roles);
 
@@ -333,6 +384,25 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
                 <Download className="h-5 w-5 text-indigo-800 dark:text-amber-400" />
                 <span>{t.app.exportCsv}</span>
               </button>
+
+              {member && !isDemoMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setPwdError(null);
+                    setPwdSuccess(null);
+                    setCurrentPwd('');
+                    setNewPwd('');
+                    setConfirmPwd('');
+                    setPwdModalOpen(true);
+                  }}
+                  className="touch-target flex items-center gap-3 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface-muted)] p-3.5 text-left text-base font-semibold text-[var(--weave-text)]"
+                >
+                  <KeyRound className="h-5 w-5 text-indigo-800 dark:text-amber-400" />
+                  <span>{t.auth.changePassword}</span>
+                </button>
+              )}
             </div>
 
             {csvNotice && (
@@ -426,6 +496,174 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
           void signOut();
         }}
       />
+
+      {/* Save Organization Code Welcome Modal (shown once right after Create Org) */}
+      {justCreatedOrg && member?.role === 'Owner' && member.invite_code && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.auth.orgWelcomeTitle}
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--weave-border)] bg-[var(--weave-surface)] p-5 shadow-2xl">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-indigo-800 dark:text-amber-300">
+              {member.org_name}
+            </p>
+            <h2 className="mt-1 text-xl font-extrabold text-[var(--weave-text)]">
+              {t.auth.orgWelcomeTitle}
+            </h2>
+            <p className="mt-1 text-xs text-[var(--weave-text-muted)]">
+              {t.auth.orgWelcomeHint}
+            </p>
+
+            <div className="mt-4 flex items-center justify-center rounded-xl border-2 border-indigo-300 bg-indigo-50 px-4 py-3 dark:border-indigo-600 dark:bg-[#0F1233]">
+              <span className="select-all font-mono text-3xl font-extrabold tracking-[0.28em] text-indigo-950 dark:text-amber-300">
+                {member.invite_code}
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyInvite()}
+                className="touch-target inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface-muted)] px-2 py-2 text-xs font-bold text-[var(--weave-text)]"
+              >
+                {copiedInvite ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                <span>{copiedInvite ? t.auth.copiedCode : t.auth.copyCode}</span>
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `Weave — ${member.org_name}\nOrganization Code: ${member.invite_code}\nUsername: ${member.username}\nLink: ${typeof window !== 'undefined' ? window.location.origin : ''}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="touch-target inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-green-300 bg-green-50 px-2 py-2 text-xs font-bold text-green-900 dark:border-green-700 dark:bg-green-950/50 dark:text-green-200"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>{t.auth.shareWhatsApp}</span>
+              </a>
+              <a
+                href={`mailto:${encodeURIComponent(member.email || '')}?subject=${encodeURIComponent(
+                  `Weave Organization Code — ${member.org_name}`
+                )}&body=${encodeURIComponent(
+                  `Organization: ${member.org_name}\nOrganization Code: ${member.invite_code}\nUsername: ${member.username}\nSign in: ${typeof window !== 'undefined' ? window.location.origin : ''}`
+                )}`}
+                className="touch-target inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-2 text-xs font-bold text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200"
+              >
+                <Mail className="h-4 w-4" />
+                <span>{t.auth.emailToMyself}</span>
+              </a>
+            </div>
+
+            <button
+              type="button"
+              onClick={dismissOrgWelcome}
+              className="touch-target mt-4 w-full rounded-xl bg-indigo-900 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-indigo-800 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
+            >
+              {t.auth.savedContinue}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {pwdModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.auth.changePassword}
+          onClick={() => setPwdModalOpen(false)}
+        >
+          <form
+            onSubmit={handleChangePassword}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm space-y-3 rounded-2xl border border-[var(--weave-border)] bg-[var(--weave-surface)] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-[var(--weave-text)]">
+                {t.auth.changePassword}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPwdModalOpen(false)}
+                aria-label={t.common.cancel}
+                className="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--weave-surface-muted)] px-2.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {pwdError && (
+              <p className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 dark:border-red-700 dark:bg-red-950/60 dark:text-red-200">
+                {pwdError}
+              </p>
+            )}
+            {pwdSuccess && (
+              <p className="rounded-xl border border-green-300 bg-green-50 px-3 py-2 text-xs font-semibold text-green-800 dark:border-green-700 dark:bg-green-950/60 dark:text-green-200">
+                {pwdSuccess}
+              </p>
+            )}
+
+            <div>
+              <label htmlFor="pwd-current" className="mb-1 block text-xs font-semibold">
+                {t.auth.currentPasswordLabel}
+              </label>
+              <input
+                id="pwd-current"
+                type="password"
+                value={currentPwd}
+                onChange={(e) => setCurrentPwd(e.target.value)}
+                autoComplete="current-password"
+                className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-base"
+              />
+            </div>
+            <div>
+              <label htmlFor="pwd-new" className="mb-1 block text-xs font-semibold">
+                {t.auth.newPasswordChangeLabel}
+              </label>
+              <input
+                id="pwd-new"
+                type="password"
+                value={newPwd}
+                onChange={(e) => setNewPwd(e.target.value)}
+                autoComplete="new-password"
+                className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-base"
+              />
+            </div>
+            <div>
+              <label htmlFor="pwd-confirm" className="mb-1 block text-xs font-semibold">
+                {t.auth.confirmPasswordLabel}
+              </label>
+              <input
+                id="pwd-confirm"
+                type="password"
+                value={confirmPwd}
+                onChange={(e) => setConfirmPwd(e.target.value)}
+                autoComplete="new-password"
+                className="touch-target w-full rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5 text-base"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPwdModalOpen(false)}
+                className="touch-target flex-1 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface-muted)] px-4 py-2.5 text-sm font-bold"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={savingPwd}
+                className="touch-target flex-1 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:opacity-50 dark:bg-amber-400 dark:text-slate-950"
+              >
+                {savingPwd ? t.auth.savingPassword : t.common.save}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

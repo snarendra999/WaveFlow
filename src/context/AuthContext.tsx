@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
+  apiChangePassword,
   apiClaimMigratedAccount,
   apiCreateOrg,
   apiGetSession,
@@ -58,6 +59,12 @@ interface AuthContextValue {
     email?: string
   ) => Promise<{ error: string | null }>;
   rotateInviteCode: () => Promise<{ code: string | null; error: string | null }>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<{ error: string | null }>;
+  justCreatedOrg: boolean;
+  dismissOrgWelcome: () => void;
   enterDemoMode: (withSampleData?: boolean) => void;
   signOut: () => Promise<void>;
 }
@@ -138,6 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // If cached member exists, open immediately without waiting for network
     return readCachedMember() === null;
   });
+  const [justCreatedOrg, setJustCreatedOrg] = useState(false);
   const [enteredBy, setEnteredByState] = useState<EnteredBy>(() => {
     const cached = isBackendConfigured() ? readCachedMember() : null;
     if (cached) return cached.role;
@@ -273,6 +281,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: res.error ?? 'Could not create organization' };
       }
       applyMember(res.data.member);
+      setJustCreatedOrg(true);
       return { error: null };
     },
     [applyMember]
@@ -328,7 +337,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const dismissOrgWelcome = useCallback(() => {
+    setJustCreatedOrg(false);
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    if (!isBackendConfigured()) return { error: 'Backend not configured' };
+    const res = await apiChangePassword(currentPassword, newPassword);
+    if (res.error) return { error: res.error };
+    return { error: null };
+  }, []);
+
   const signOut = useCallback(async () => {
+    setJustCreatedOrg(false);
     setIsDemoMode(false);
     setMember(null);
     writeCachedMember(null);
@@ -367,6 +388,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         createOrganization,
         joinOrganization,
         rotateInviteCode,
+        changePassword,
+        justCreatedOrg,
+        dismissOrgWelcome,
         enterDemoMode,
         signOut,
       }}
