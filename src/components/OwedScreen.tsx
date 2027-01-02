@@ -1,7 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ArrowDownLeft, ArrowUpRight, MinusCircle, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, MessageCircle, MinusCircle, Trash2 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useAuth } from '../context/AuthContext';
 import { useWeaveStore } from '../store/WeaveStore';
+import {
+  buildWhatsAppUrl,
+  formatBuyerBalanceSlip,
+  formatBuyerEntrySlip,
+} from '../lib/whatsappSlips';
 import {
   buildPassbookRows,
   calculateAmountOwed,
@@ -20,8 +26,10 @@ interface OwedScreenProps {
 }
 
 export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const { member, canDelete } = useAuth();
   const { db, addOwedEntry, deleteOwedEntry } = useWeaveStore();
+  const orgName = member?.org_name ?? t.app.name;
 
   const [mode, setMode] = useState<OwedEntryMode>(initialMode);
   const [entryDate, setEntryDate] = useState<string>(getTodayIST);
@@ -130,10 +138,33 @@ export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
         className="rounded-2xl p-5 text-white shadow-md"
         style={{ backgroundColor: themeTokens.colors.indigoDeep }}
       >
-        <p className="text-sm font-medium text-indigo-200">{t.owed.currentBalance}</p>
-        <p data-testid="owed-balance" className="mt-1 text-4xl font-extrabold tracking-tight">
-          {formatINR(balance)}
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-indigo-200">{t.owed.currentBalance}</p>
+            <p data-testid="owed-balance" className="mt-1 text-4xl font-extrabold tracking-tight">
+              {formatINR(balance)}
+            </p>
+          </div>
+          <a
+            href={buildWhatsAppUrl(
+              formatBuyerBalanceSlip({
+                lang,
+                orgName,
+                date: getTodayIST(),
+                balance,
+                totalGivenSarees: buyerSummary.totalGivenSarees,
+                paidSareesText: `${buyerSummary.hasMixedRates ? '~' : ''}${formatSareeEquiv(buyerSummary.receivedSareesEquiv)}`,
+                pendingSareesText: `${buyerSummary.hasMixedRates ? '~' : ''}${formatSareeEquiv(buyerSummary.pendingSareesEquiv)}`,
+              })
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="touch-target inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-green-600 px-3 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-green-500"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            <span>{t.owed.shareBalanceWhatsApp}</span>
+          </a>
+        </div>
         <p className="mt-2 text-xs text-indigo-200">
           {t.owed.hintMade}: <strong className="text-white">{totalMade}</strong> •{' '}
           {t.owed.hintWithYou}: <strong className="text-amber-300">{sareesWithYou}</strong>
@@ -500,14 +531,34 @@ export function OwedScreen({ initialMode = 'given' }: OwedScreenProps) {
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(entry.id)}
-                      aria-label={t.common.delete}
-                      className="touch-target inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-2.5 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+                    <a
+                      href={buildWhatsAppUrl(
+                        formatBuyerEntrySlip({
+                          lang,
+                          orgName,
+                          entry,
+                          effectiveAmount,
+                          runningBalance,
+                        })
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t.owed.shareSlipWhatsApp}
+                      className="touch-target inline-flex items-center justify-center rounded-xl border border-green-300 bg-green-50 px-2.5 text-green-800 dark:border-green-700 dark:bg-green-950/50 dark:text-green-300"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      <MessageCircle className="h-4 w-4" />
+                    </a>
+
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(entry.id)}
+                        aria-label={t.common.delete}
+                        className="touch-target inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-2.5 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );

@@ -19,6 +19,30 @@ function actionOf(req: Request): string {
 
 export async function GET(req: Request): Promise<Response> {
   const action = actionOf(req);
+  if (action === 'team') {
+    try {
+      const member = await requireSession(req);
+      if (!member) return json({ error: 'Unauthorized' }, 401);
+      if (member.role !== 'Owner') {
+        return json({ error: 'Only the Owner can view team settings.' }, 403);
+      }
+      const sql = getSql();
+      const rows = (await sql`
+        SELECT id, username, role, email, created_at
+        FROM public.unit_members
+        WHERE unit_id = ${member.unit_id} AND deleted_at IS NULL
+        ORDER BY role DESC, created_at ASC
+      `) as Array<{ id: string; username: string; role: string; email: string | null; created_at: string }>;
+      return json({
+        members: rows,
+        helper_can_view_finance: member.helper_can_view_finance,
+        helper_can_delete: member.helper_can_delete,
+      });
+    } catch (err) {
+      console.error('auth team error:', err);
+      return json({ error: 'Could not load team' }, 500);
+    }
+  }
   if (action !== 'session') {
     return json({ error: 'Unknown action' }, 400);
   }
@@ -361,6 +385,58 @@ export async function POST(req: Request): Promise<Response> {
         WHERE id = ${member.unit_id}
       `;
       return json({ invite_code: newCode });
+    }
+
+    if (action === 'update-permissions') {
+      const member = await requireSession(req);
+      if (!member) return json({ error: 'Unauthorized' }, 401);
+      if (member.role !== 'Owner') {
+        return json({ error: 'Only the Owner can change permissions.' }, 403);
+      }
+      const canViewFinance = Boolean(body.helper_can_view_finance);
+      const canDelete = Boolean(body.helper_can_delete);
+      await sql`
+        UPDATE public.units
+        SET helper_can_view_finance = ${canViewFinance},
+            helper_can_delete = ${canDelete},
+            updated_at = now()
+        WHERE id = ${member.unit_id}
+      `;
+      return json({
+        helper_can_view_finance: canViewFinance,
+        helper_can_delete: canDelete,
+      });
+    }
+
+    if (action === 'remove-member') {
+      const member = await requireSession(req);
+      if (!member) return json({ error: 'Unauthorized' }, 401);
+      if (member.role !== 'Owner') {
+        return json({ error: 'Only the Owner can remove team members.' }, 403);
+      }
+      const memberId = String(body.memberId ?? '').trim();
+      if (!memberId) {
+        return json({ error: 'Missing memberId' }, 400);
+      }
+      const targetRows = (await sql`
+        SELECT id, auth_user_id, role
+        FROM public.unit_members
+        WHERE id = ${memberId} AND unit_id = ${member.unit_id} AND deleted_at IS NULL
+        LIMIT 1
+      `) as Array<{ id: string; auth_user_id: string; role: string }>;
+      const target = targetRows[0];
+      if (!target) {
+        return json({ error: 'Team member not found.' }, 404);
+      }
+      if (target.role === 'Owner' || target.auth_user_id === member.user_id) {
+        return json({ error: 'Owner account cannot be removed.' }, 400);
+      }
+      await sql`
+        UPDATE public.unit_members
+        SET deleted_at = now(), updated_at = now()
+        WHERE id = ${memberId} AND unit_id = ${member.unit_id}
+      `;
+      return json({ ok: true });
     }
 
     return json({ error: 'Unknown action' }, 400);

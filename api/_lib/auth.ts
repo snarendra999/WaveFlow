@@ -18,6 +18,8 @@ export interface AuthMember {
   username: string;
   role: 'Owner' | 'Helper';
   email: string | null;
+  helper_can_view_finance: boolean;
+  helper_can_delete: boolean;
 }
 
 function getSessionSecret(): string {
@@ -129,7 +131,9 @@ export async function getMemberByUserId(userId: string): Promise<AuthMember | nu
       u.invite_code,
       m.username,
       m.role,
-      m.email
+      m.email,
+      COALESCE(u.helper_can_view_finance, false) AS helper_can_view_finance,
+      COALESCE(u.helper_can_delete, false) AS helper_can_delete
     FROM public.unit_members m
     JOIN public.units u ON u.id = m.unit_id
     WHERE m.auth_user_id = ${userId}

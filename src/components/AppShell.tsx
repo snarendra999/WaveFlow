@@ -20,9 +20,11 @@ import {
   MessageCircle,
   Moon,
   RefreshCw,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Sun,
+  Trash2,
   UserCheck,
   Users,
   Wallet,
@@ -31,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useAuth, type EnteredBy } from '../context/AuthContext';
+import { apiGetTeam, apiRemoveMember, type ApiTeamMember } from '../lib/apiClient';
 import { useWeaveStore } from '../store/WeaveStore';
 import { downloadFullCSV } from '../lib/csvExport';
 import { formatActor } from '../lib/format';
@@ -64,9 +67,11 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
     member,
     memberUsername,
     isDemoMode,
+    canViewFinance,
     setEnteredBy,
     rotateInviteCode,
     changePassword,
+    updatePermissions,
     justCreatedOrg,
     dismissOrgWelcome,
     theme,
@@ -87,6 +92,62 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
   const [pwdError, setPwdError] = useState<string | null>(null);
   const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
   const [savingPwd, setSavingPwd] = useState(false);
+  const [teamModalOpen, setTeamModalOpen] = useState(false);
+  const [teamMembers, setTeamMembers] = useState<ApiTeamMember[]>([]);
+  const [teamLoading, setTeamLoading] = useState(false);
+  const [teamError, setTeamError] = useState<string | null>(null);
+  const [teamNotice, setTeamNotice] = useState<string | null>(null);
+  const [permFinance, setPermFinance] = useState(false);
+  const [permDelete, setPermDelete] = useState(false);
+  const [confirmRemoveMemberId, setConfirmRemoveMemberId] = useState<string | null>(null);
+
+  const openTeamModal = async () => {
+    setMoreOpen(false);
+    setTeamModalOpen(true);
+    setTeamError(null);
+    setTeamNotice(null);
+    setTeamLoading(true);
+    const res = await apiGetTeam();
+    setTeamLoading(false);
+    if (res.error || !res.data) {
+      setTeamError(res.error ?? t.auth.teamLoadError);
+      return;
+    }
+    setTeamMembers(res.data.members);
+    setPermFinance(res.data.helper_can_view_finance);
+    setPermDelete(res.data.helper_can_delete);
+  };
+
+  const handleTogglePerm = async (kind: 'finance' | 'delete') => {
+    const nextFinance = kind === 'finance' ? !permFinance : permFinance;
+    const nextDelete = kind === 'delete' ? !permDelete : permDelete;
+    setPermFinance(nextFinance);
+    setPermDelete(nextDelete);
+    setTeamNotice(null);
+    setTeamError(null);
+    const res = await updatePermissions({
+      helper_can_view_finance: nextFinance,
+      helper_can_delete: nextDelete,
+    });
+    if (res.error) {
+      setPermFinance(permFinance);
+      setPermDelete(permDelete);
+      setTeamError(res.error);
+      return;
+    }
+    setTeamNotice(t.auth.teamSaved);
+    globalThis.setTimeout(() => setTeamNotice(null), 2000);
+  };
+
+  const handleRemoveHelper = async (memberId: string) => {
+    setTeamError(null);
+    const res = await apiRemoveMember(memberId);
+    if (res.error) {
+      setTeamError(res.error);
+      return;
+    }
+    setTeamMembers((prev) => prev.filter((m) => m.id !== memberId));
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,16 +218,17 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
     { id: 'spend', label: t.nav.spend, icon: <Wallet className="h-5 w-5" /> },
   ];
 
-  const moreTabs: { id: NavTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboards', label: t.nav.dashboards, icon: <Sparkles className="h-5 w-5" /> },
-    { id: 'loans', label: t.nav.loans, icon: <Landmark className="h-5 w-5" /> },
+  const allMoreTabs: { id: NavTab; label: string; icon: React.ReactNode; financeOnly?: boolean }[] = [
+    { id: 'dashboards', label: t.nav.dashboards, icon: <Sparkles className="h-5 w-5" />, financeOnly: true },
+    { id: 'loans', label: t.nav.loans, icon: <Landmark className="h-5 w-5" />, financeOnly: true },
     { id: 'weavers', label: t.nav.weavers, icon: <UserCheck className="h-5 w-5" /> },
     { id: 'wages', label: t.nav.wages, icon: <Users className="h-5 w-5" /> },
     { id: 'toBuy', label: t.nav.toBuy, icon: <ShoppingBag className="h-5 w-5" /> },
-    { id: 'profit', label: t.nav.profit, icon: <BarChart3 className="h-5 w-5" /> },
+    { id: 'profit', label: t.nav.profit, icon: <BarChart3 className="h-5 w-5" />, financeOnly: true },
     { id: 'looms', label: t.nav.looms, icon: <Grid className="h-5 w-5" /> },
     { id: 'activity', label: t.nav.activity, icon: <Activity className="h-5 w-5" /> },
   ];
+  const moreTabs = allMoreTabs.filter((tab) => !tab.financeOnly || canViewFinance);
 
   const isMoreTabActive = moreTabs.some((m) => m.id === activeTab);
 
@@ -384,6 +446,17 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
                 <Download className="h-5 w-5 text-indigo-800 dark:text-amber-400" />
                 <span>{t.app.exportCsv}</span>
               </button>
+
+              {member && !isDemoMode && member.role === 'Owner' && (
+                <button
+                  type="button"
+                  onClick={() => void openTeamModal()}
+                  className="touch-target flex items-center gap-3 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface-muted)] p-3.5 text-left text-base font-semibold text-[var(--weave-text)]"
+                >
+                  <ShieldCheck className="h-5 w-5 text-indigo-800 dark:text-amber-400" />
+                  <span>{t.auth.teamTitle}</span>
+                </button>
+              )}
 
               {member && !isDemoMode && (
                 <button
@@ -664,6 +737,130 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
           </form>
         </div>
       )}
+
+      {/* Owner Team & Access Modal */}
+      {teamModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.auth.teamTitle}
+          onClick={() => setTeamModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--weave-border)] bg-[var(--weave-surface)] p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-extrabold text-[var(--weave-text)]">
+                  {t.auth.teamTitle}
+                </h2>
+                <p className="text-xs text-[var(--weave-text-muted)]">
+                  {t.auth.teamSubtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTeamModalOpen(false)}
+                aria-label={t.common.cancel}
+                className="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--weave-surface-muted)] px-2.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {teamError && (
+              <p className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 dark:border-red-700 dark:bg-red-950/60 dark:text-red-200">
+                {teamError}
+              </p>
+            )}
+            {teamNotice && (
+              <p className="rounded-xl border border-green-300 bg-green-50 px-3 py-2 text-xs font-semibold text-green-800 dark:border-green-700 dark:bg-green-950/60 dark:text-green-200">
+                {teamNotice}
+              </p>
+            )}
+
+            {/* Helper Permission Toggles */}
+            <div className="space-y-2 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-surface-muted)] p-3">
+              <label className="flex cursor-pointer items-center justify-between gap-3 py-1">
+                <span className="text-xs font-semibold text-[var(--weave-text)]">
+                  {t.auth.teamPermFinance}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={permFinance}
+                  onChange={() => void handleTogglePerm('finance')}
+                  className="h-5 w-5 accent-indigo-900 dark:accent-amber-400"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-[var(--weave-border)] pt-2">
+                <span className="text-xs font-semibold text-[var(--weave-text)]">
+                  {t.auth.teamPermDelete}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={permDelete}
+                  onChange={() => void handleTogglePerm('delete')}
+                  className="h-5 w-5 accent-indigo-900 dark:accent-amber-400"
+                />
+              </label>
+            </div>
+
+            {/* Active Members List */}
+            {teamLoading ? (
+              <p className="py-4 text-center text-sm text-[var(--weave-text-muted)]">
+                {t.app.loading}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {teamMembers.map((tm) => (
+                  <div
+                    key={tm.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[var(--weave-text)]">
+                        {tm.username}
+                      </p>
+                      <p className="text-[11px] text-[var(--weave-text-muted)]">
+                        {tm.role === 'Owner' ? t.roles.owner : t.roles.helper}
+                        {tm.email ? ` • ${tm.email}` : ''}
+                      </p>
+                    </div>
+                    {tm.role === 'Helper' && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveMemberId(tm.id)}
+                        className="touch-target inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{t.auth.teamRemoveHelper}</span>
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {teamMembers.every((tm) => tm.role === 'Owner') && (
+                  <p className="rounded-xl bg-[var(--weave-surface-muted)] p-3 text-center text-xs text-[var(--weave-text-muted)]">
+                    {t.auth.teamEmptyHelpers}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={Boolean(confirmRemoveMemberId)}
+        message={t.auth.teamConfirmRemove}
+        onCancel={() => setConfirmRemoveMemberId(null)}
+        onConfirm={() => {
+          const id = confirmRemoveMemberId;
+          setConfirmRemoveMemberId(null);
+          if (id) void handleRemoveHelper(id);
+        }}
+      />
     </div>
   );
 }

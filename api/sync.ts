@@ -81,6 +81,9 @@ export async function POST(req: Request): Promise<Response> {
 
     const now = new Date().toISOString();
     if (body.operation === 'delete' && table !== 'activity_log') {
+      if (member.role === 'Helper' && !member.helper_can_delete) {
+        return json({ error: 'Only the Owner can delete records.' }, 403);
+      }
       const deletedAt =
         typeof body.payload?.deleted_at === 'string' ? body.payload.deleted_at : now;
       const updatedAt =

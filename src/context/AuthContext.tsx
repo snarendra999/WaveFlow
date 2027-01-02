@@ -8,6 +8,7 @@ import {
   apiRotateInviteCode,
   apiSignIn,
   apiSignOut,
+  apiUpdatePermissions,
   isBackendConfigured,
 } from '../lib/apiClient';
 import type { ThemeMode } from '../theme/tokens';
@@ -22,6 +23,8 @@ export interface MemberProfile {
   username: string;
   role: EnteredBy;
   email: string;
+  helper_can_view_finance?: boolean;
+  helper_can_delete?: boolean;
 }
 
 interface AuthContextValue {
@@ -63,6 +66,12 @@ interface AuthContextValue {
     currentPassword: string,
     newPassword: string
   ) => Promise<{ error: string | null }>;
+  canViewFinance: boolean;
+  canDelete: boolean;
+  updatePermissions: (input: {
+    helper_can_view_finance: boolean;
+    helper_can_delete: boolean;
+  }) => Promise<{ error: string | null }>;
   justCreatedOrg: boolean;
   dismissOrgWelcome: () => void;
   enterDemoMode: (withSampleData?: boolean) => void;
@@ -241,6 +250,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       username: raw.username,
       role: raw.role === 'Helper' ? 'Helper' : 'Owner',
       email: raw.email ?? '',
+      helper_can_view_finance: Boolean(raw.helper_can_view_finance),
+      helper_can_delete: Boolean(raw.helper_can_delete),
     };
     setMember(profile);
     writeCachedMember(profile);
@@ -348,6 +359,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null };
   }, []);
 
+  const updatePermissions = useCallback(
+    async (input: { helper_can_view_finance: boolean; helper_can_delete: boolean }) => {
+      if (!isBackendConfigured()) return { error: 'Backend not configured' };
+      const res = await apiUpdatePermissions(input);
+      if (res.error || !res.data) {
+        return { error: res.error ?? 'Could not update permissions' };
+      }
+      setMember((prev) => {
+        if (!prev) return prev;
+        const updated = {
+          ...prev,
+          helper_can_view_finance: res.data!.helper_can_view_finance,
+          helper_can_delete: res.data!.helper_can_delete,
+        };
+        writeCachedMember(updated);
+        return updated;
+      });
+      return { error: null };
+    },
+    []
+  );
+
   const signOut = useCallback(async () => {
     setJustCreatedOrg(false);
     setIsDemoMode(false);
@@ -370,6 +403,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAuthenticated = Boolean(member) || isDemoMode;
   const effectiveRole: EnteredBy = member ? member.role : enteredBy;
   const memberUsername = member ? member.username : null;
+  const canViewFinance = member
+    ? member.role === 'Owner' || Boolean(member.helper_can_view_finance)
+    : true;
+  const canDelete = member
+    ? member.role === 'Owner' || Boolean(member.helper_can_delete)
+    : true;
 
   return (
     <AuthContext.Provider
@@ -380,6 +419,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         enteredBy: effectiveRole,
         memberUsername,
+        canViewFinance,
+        canDelete,
         setEnteredBy,
         theme,
         toggleTheme,
@@ -389,6 +430,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         joinOrganization,
         rotateInviteCode,
         changePassword,
+        updatePermissions,
         justCreatedOrg,
         dismissOrgWelcome,
         enterDemoMode,

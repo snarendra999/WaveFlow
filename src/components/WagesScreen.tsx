@@ -5,12 +5,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit3,
+  MessageCircle,
   Plus,
   Trash2,
   Users,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useAuth } from '../context/AuthContext';
 import { useWeaveStore } from '../store/WeaveStore';
+import { buildWhatsAppUrl, formatWeaverWageSlip } from '../lib/whatsappSlips';
 import {
   addDaysToDateStr,
   calculateWeeklyWage,
@@ -54,7 +57,9 @@ function WageWeaverCard({
   onSave,
   onTogglePaid,
 }: WageWeaverCardProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const { member } = useAuth();
+  const orgName = member?.org_name ?? t.app.name;
   const [sarees, setSarees] = useState<string>(
     String(savedRow ? savedRow.sarees_count : prefilledSarees)
   );
@@ -223,10 +228,35 @@ function WageWeaverCard({
           aria-label={`${weaver.name} ${t.common.notes}`}
           className="touch-target flex-1 rounded-xl border border-[var(--weave-border)] bg-[var(--weave-bg)] px-3 py-2 text-sm"
         />
+        <a
+          href={buildWhatsAppUrl(
+            formatWeaverWageSlip({
+              lang,
+              orgName,
+              weaver,
+              weekStart,
+              weekEnd,
+              sarees: parsedSarees,
+              rate: parsedRate,
+              earned: calc.earned,
+              advanceCut: parsedCut,
+              toPay: calc.toPay,
+              isPaid,
+              savedRow,
+            }),
+            weaver.phone
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="touch-target inline-flex shrink-0 items-center gap-1 rounded-xl border border-green-300 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-900 dark:border-green-700 dark:bg-green-950/50 dark:text-green-200"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          <span>{t.wages.shareSlipWhatsApp}</span>
+        </a>
         <button
           type="button"
           onClick={handleSave}
-          className="touch-target rounded-xl bg-indigo-900 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-indigo-800 dark:bg-amber-500 dark:text-slate-950"
+          className="touch-target shrink-0 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-indigo-800 dark:bg-amber-500 dark:text-slate-950"
         >
           {justSaved ? t.wages.savedBadge : t.wages.saveRow}
         </button>

@@ -13,6 +13,16 @@ export interface ApiMemberProfile {
   username: string;
   role: 'Owner' | 'Helper';
   email: string | null;
+  helper_can_view_finance?: boolean;
+  helper_can_delete?: boolean;
+}
+
+export interface ApiTeamMember {
+  id: string;
+  username: string;
+  role: 'Owner' | 'Helper';
+  email: string | null;
+  created_at: string;
 }
 
 export function isBackendConfigured(): boolean {
@@ -132,6 +142,34 @@ export async function apiRotateInviteCode() {
   return fetchJson<{ invite_code: string }>('/api/auth?action=rotate-invite', {
     method: 'POST',
     body: JSON.stringify({}),
+  });
+}
+
+export async function apiGetTeam() {
+  return fetchJson<{
+    members: ApiTeamMember[];
+    helper_can_view_finance: boolean;
+    helper_can_delete: boolean;
+  }>('/api/auth?action=team', { method: 'GET' });
+}
+
+export async function apiUpdatePermissions(input: {
+  helper_can_view_finance: boolean;
+  helper_can_delete: boolean;
+}) {
+  return fetchJson<{
+    helper_can_view_finance: boolean;
+    helper_can_delete: boolean;
+  }>('/api/auth?action=update-permissions', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function apiRemoveMember(memberId: string) {
+  return fetchJson<{ ok: boolean }>('/api/auth?action=remove-member', {
+    method: 'POST',
+    body: JSON.stringify({ memberId }),
   });
 }
 

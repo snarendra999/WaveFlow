@@ -27,7 +27,7 @@ function getLegalPageKind(): LegalPageKind | null {
 }
 
 function WeaveRouter() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, canViewFinance } = useAuth();
   const { t } = useI18n();
   const [showSplash, setShowSplash] = useState(() => !isDemoUrlRequested());
   const [activeTab, setActiveTab] = useState<NavTab>('home');
@@ -81,13 +81,21 @@ function WeaveRouter() {
       return <ToBuyScreen />;
     }
     if (activeTab === 'dashboards') {
-      return <DashboardsScreen key="dash-overview" initialTab="overview" />;
+      return canViewFinance ? (
+        <DashboardsScreen key="dash-overview" initialTab="overview" />
+      ) : (
+        <HomeScreen onNavigate={handleNavigate} />
+      );
     }
     if (activeTab === 'loans') {
-      return <DashboardsScreen key="dash-loans" initialTab="loans" />;
+      return canViewFinance ? (
+        <DashboardsScreen key="dash-loans" initialTab="loans" />
+      ) : (
+        <HomeScreen onNavigate={handleNavigate} />
+      );
     }
     if (activeTab === 'profit') {
-      return <ProfitScreen />;
+      return canViewFinance ? <ProfitScreen /> : <HomeScreen onNavigate={handleNavigate} />;
     }
     if (activeTab === 'looms') {
       return <LoomsScreen />;

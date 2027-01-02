@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import {
+  FileDown,
   Info,
   Layers,
   MoreHorizontal,
@@ -10,17 +11,35 @@ import {
   Zap,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useAuth } from '../context/AuthContext';
 import { useWeaveStore } from '../store/WeaveStore';
 import { calculateMonthlyProfit } from '../lib/rules';
 import { formatINR, getTodayIST } from '../lib/format';
+import { openMonthlyPdfReport } from '../lib/pdfReport';
 import { themeTokens } from '../theme/tokens';
 
 export function ProfitScreen() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const { member, memberUsername } = useAuth();
   const { db } = useWeaveStore();
 
   const [selectedMonth, setSelectedMonth] = useState<string>(() => getTodayIST().slice(0, 7));
   const [view, setView] = useState<'given' | 'received'>('given');
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
+
+  const handleDownloadPdf = () => {
+    const ok = openMonthlyPdfReport({
+      db,
+      month: selectedMonth,
+      orgName: member?.org_name ?? t.app.name,
+      ownerName: memberUsername ?? t.roles.owner,
+      lang,
+    });
+    if (!ok) {
+      setPdfNotice(t.profit.pdfPopupBlocked);
+      globalThis.setTimeout(() => setPdfNotice(null), 3500);
+    }
+  };
 
   const breakdown = useMemo(
     () =>
@@ -73,19 +92,34 @@ export function ProfitScreen() {
         className="rounded-2xl p-5 text-white shadow-md"
         style={{ backgroundColor: themeTokens.colors.indigoDeep }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-bold">{t.profit.title}</h1>
-          <label className="rounded-xl bg-white/10 px-3 py-2 text-sm">
-            <span className="sr-only">{t.profit.monthLabel}</span>
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              aria-label={t.profit.monthLabel}
-              className="bg-transparent font-bold text-white focus:outline-none"
-            />
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="rounded-xl bg-white/10 px-3 py-2 text-sm">
+              <span className="sr-only">{t.profit.monthLabel}</span>
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                aria-label={t.profit.monthLabel}
+                className="bg-transparent font-bold text-white focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              className="touch-target inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-xs font-extrabold text-indigo-950 shadow-sm transition hover:bg-amber-300"
+            >
+              <FileDown className="h-4 w-4" aria-hidden="true" />
+              <span>{t.profit.downloadPdf}</span>
+            </button>
+          </div>
         </div>
+        {pdfNotice && (
+          <p className="mt-2 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-200">
+            {pdfNotice}
+          </p>
+        )}
 
         {/* Given / Received Toggle */}
         <div className="mt-4 grid grid-cols-2 gap-2">

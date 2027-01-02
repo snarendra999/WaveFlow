@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS public.units (
   name text NOT NULL,
   invite_code text NOT NULL,
   default_language text NOT NULL DEFAULT 'te' CHECK (default_language IN ('en', 'te')),
+  helper_can_view_finance boolean NOT NULL DEFAULT false,
+  helper_can_delete boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz

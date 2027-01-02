@@ -13,6 +13,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useAuth } from '../context/AuthContext';
 import { useWeaveStore } from '../store/WeaveStore';
 import {
   calculateAmountOwed,
@@ -32,6 +33,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({ onNavigate }: HomeScreenProps) {
   const { t, lang } = useI18n();
+  const { canViewFinance } = useAuth();
   const { db } = useWeaveStore();
   const [profitView, setProfitView] = useState<'given' | 'received'>('given');
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
@@ -188,7 +190,7 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
       </section>
 
       {/* Summary Row: Sarees With You + Profit This Month */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className={canViewFinance ? 'grid grid-cols-1 gap-3 sm:grid-cols-2' : 'grid grid-cols-1 gap-3'}>
         <section className="rounded-2xl border border-[var(--weave-border)] bg-[var(--weave-surface)] p-4 shadow-sm">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--weave-text-muted)]">
             <Layers className="h-4 w-4 text-indigo-700 dark:text-amber-400" aria-hidden="true" />
@@ -203,6 +205,7 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
           </p>
         </section>
 
+        {canViewFinance && (
         <section className="rounded-2xl border border-[var(--weave-border)] bg-[var(--weave-surface)] p-4 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--weave-text-muted)]">
@@ -249,9 +252,11 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
             </button>
           </div>
         </section>
+        )}
       </div>
 
       {/* Grand Dashboards & Bank Loans Entry Banner */}
+      {canViewFinance && (
       <button
         type="button"
         onClick={() => onNavigate('dashboards')}
@@ -279,6 +284,7 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </span>
       </button>
+      )}
 
       {/* 1-2-3 First-Time Setup Checklist (auto-hides once complete) */}
       {showSetupChecklist && (
