@@ -69,7 +69,7 @@ function WeaveRouter() {
       return <DailyCountScreen />;
     }
     if (activeTab === 'spend') {
-      return <ExpensesScreen />;
+      return <ExpensesScreen onOpenWeavers={() => handleNavigate('weavers')} />;
     }
     if (activeTab === 'weavers') {
       return <WeaversScreen />;

@@ -256,6 +256,8 @@ export const en = {
     ratePerSareeLabel: 'Rate / saree (₹)',
     calcPreview: 'Wage total',
     wagesNoDoubleNote: 'Counts under Weaver Wages in Profit (avoid entering the same payout again in More → Weaver Wages).',
+    noWeaversYet: 'No weavers added yet. Add a weaver first to select them here and auto-fill their rate.',
+    addWeaverShortcut: 'Add Weaver',
     loomLabel: 'Loom',
     allLooms: 'All looms',
     amountLabel: 'Amount (₹)',

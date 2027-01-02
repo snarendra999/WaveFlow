@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Layers, MoreHorizontal, Trash2, Users, Wrench, Zap } from 'lucide-react';
+import { Layers, MoreHorizontal, Trash2, UserPlus, Users, Wrench, Zap } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useWeaveStore } from '../store/WeaveStore';
 import { formatActor, formatINR, getTodayIST } from '../lib/format';
@@ -7,7 +7,11 @@ import { themeTokens } from '../theme/tokens';
 import type { ExpenseCategory } from '../types/domain';
 import { ConfirmModal } from './ConfirmModal';
 
-export function ExpensesScreen() {
+interface ExpensesScreenProps {
+  onOpenWeavers?: () => void;
+}
+
+export function ExpensesScreen({ onOpenWeavers }: ExpensesScreenProps = {}) {
   const { t } = useI18n();
   const { db, addExpense, deleteExpense } = useWeaveStore();
 
@@ -232,7 +236,25 @@ export function ExpensesScreen() {
           </div>
 
           {category === 'wages' && (
-            <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-800 dark:bg-indigo-950/40">
+            <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-700/70 dark:bg-indigo-950/50">
+              {activeWeavers.length === 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 dark:border-amber-600/70 dark:bg-amber-950/50">
+                  <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                    {t.expenses.noWeaversYet}
+                  </p>
+                  {onOpenWeavers && (
+                    <button
+                      type="button"
+                      onClick={onOpenWeavers}
+                      className="touch-target inline-flex items-center gap-1.5 rounded-lg bg-indigo-900 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-800 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.expenses.addWeaverShortcut}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="exp-weaver" className="mb-1 block text-sm font-semibold">

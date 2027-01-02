@@ -258,6 +258,8 @@ export const te: TranslationKeys = {
     ratePerSareeLabel: 'ఒక చీర కూలీ (₹)',
     calcPreview: 'మొత్తం కూలీ',
     wagesNoDoubleNote: 'ఇది లాభంలో నేత కూలీలలో లెక్కించబడుతుంది (అదే మొత్తాన్ని మళ్లీ మరిన్ని → నేత కూలీలలో నమోదు చేయవద్దు).',
+    noWeaversYet: 'ఇంకా కార్మికులు జోడించబడలేదు. ఇక్కడ ఎంచుకుని రేటు ఆటోమేటిక్‌గా రావడానికి ముందుగా కార్మికుడిని జోడించండి.',
+    addWeaverShortcut: 'కార్మికుడిని జోడించు',
     loomLabel: 'మగ్గం',
     allLooms: 'అన్ని మగ్గాలు',
     amountLabel: 'మొత్తం (₹)',
